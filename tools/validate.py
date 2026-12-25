@@ -8,6 +8,7 @@
 import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 import jsonschema
@@ -21,6 +22,8 @@ from raclette.engine import RuleError  # noqa: E402
 # 兩邊（Python re、java.util.regex）意義相同的跳脫
 _ESCAPE_OK = re.compile(r"[dDwWsSbBnrtf]|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[^0-9A-Za-z]")
 _QUANT = re.compile(r"\{\d+(,\d*)?\}")
+# 樣本超過幾個月沒有更新就提醒
+STALE_MONTHS = 18
 
 
 class Report:
@@ -54,6 +57,10 @@ def portability(source: str) -> list[str]:
                 continue
             if in_class and esc[0] in "bB":
                 problems.append("字元類別裡不能用 \\b")
+            if in_class and esc[0] == "S":
+                problems.append(
+                    "字元類別裡不能用 \\S（JavaScript 沒辦法換成 ASCII 語意），請改寫成 [^...]"
+                )
             i += 1 + len(m.group())
             last_group_unbounded = False
             continue
@@ -71,7 +78,8 @@ def portability(source: str) -> list[str]:
             i += 1
             if source[i : i + 1] == "^":
                 i += 1
-            if source[i : i + 1] == "]":  # 開頭的 ] 是字面
+            if source[i : i + 1] == "]":
+                problems.append("字元類別開頭的 ] 要跳脫（JavaScript 的 [] 和 [^] 意義不同）")
                 i += 1
             last_group_unbounded = False
             continue
@@ -163,9 +171,8 @@ def check_root(root: Path, report: Report, provider_dirs: bool) -> None:
         if provider_dirs:
             if rules_file.parent.name != pid:
                 report.error(rel, f"目錄名稱要和 provider.id（{pid}）一樣")
-            country = data["provider"].get("country", "")
-            if rules_file.parent.parent.name != country.lower():
-                report.error(rel, f"要放在 rules/{country.lower()}/ 底下")
+            if rules_file.parent.parent != root:
+                report.error(rel, f"要放在 rules/{pid}/ 底下（只有一層目錄）")
         for r in data.get("rules", []):
             rid = r.get("id", "")
             if not rid.startswith(pid + "_"):
@@ -194,6 +201,8 @@ def check_root(root: Path, report: Report, provider_dirs: bool) -> None:
                 report.error(srel, f"規則 {r.get('id')} 沒有任何命中的樣本")
         if not any(s.get("expected", 0) is None for s in samples):
             report.warn(srel, "建議加至少一個不該命中的反例（OTP、對帳單、行銷通知等）")
+        if provider_dirs:
+            check_observed(srel, samples, report)
         names = [s.get("name") for s in samples]
         for dup in {x for x in names if names.count(x) > 1}:
             report.error(srel, f"樣本名稱重複：{dup}")
@@ -206,6 +215,30 @@ def check_root(root: Path, report: Report, provider_dirs: bool) -> None:
                 report.error(
                     f.relative_to(REPO).as_posix(), f"{s['name']}：沒有規則 {want['rule']}"
                 )
+
+
+def check_observed(srel: str, samples: list[dict], report: Report) -> None:
+    """命中的樣本要寫 observed（真實通知是什麼時候看到這個格式）；每條規則最新的樣本太舊就提醒"""
+    newest: dict[str, str] = {}
+    for s in samples:
+        want = s.get("expected")
+        if not want:
+            continue
+        observed = s.get("observed")
+        if not observed:
+            report.error(srel, f"{s.get('name')}：命中的樣本要寫 observed（年-月）")
+            continue
+        rid = want.get("rule", "")
+        newest[rid] = max(newest.get(rid, ""), observed)
+    today = date.today()
+    for rid, observed in sorted(newest.items()):
+        year, month = map(int, observed.split("-"))
+        age = (today.year - year) * 12 + today.month - month
+        if age > STALE_MONTHS:
+            report.warn(
+                srel,
+                f"規則 {rid} 最新的樣本是 {observed}，超過 {STALE_MONTHS} 個月，可能需要重新確認",
+            )
 
 
 def main() -> int:

@@ -1,9 +1,10 @@
 {
-  "$schema": "../../../schema/samples.schema.json",
+  "$schema": "../../schema/samples.schema.json",
   "schema_version": 1,
   "samples": [
     {
       "name": "台新 Account Link：全支付扣款（信件轉文字後的表格）",
+      "observed": "2026-11",
       "message": {
         "channel": "email",
         "sender": "aclink@taishinbank.com.tw",
@@ -18,11 +19,13 @@
         "currency": "TWD",
         "merchant": "全支付",
         "card4": "1234",
-        "time": "2026-10-21T12:05:33+08:00"
+        "time": "2026-10-21T12:05:33+08:00",
+        "instrument": "account"
       }
     },
     {
       "name": "台新 Account Link：純文字版（冒號分隔）",
+      "observed": "2026-11",
       "message": {
         "channel": "email",
         "sender": "aclink@taishinbank.com.tw",
@@ -37,7 +40,8 @@
         "currency": "TWD",
         "merchant": "街口支付",
         "card4": "5678",
-        "time": "2026-10-22T08:01:00+08:00"
+        "time": "2026-10-22T08:01:00+08:00",
+        "instrument": "account"
       }
     },
     {
@@ -53,6 +57,7 @@
     },
     {
       "name": "台新推播：簽帳卡消費（沒有標題，日期在內文）",
+      "observed": "2026-11",
       "message": {
         "channel": "push",
         "sender": "tw.com.taishinbank.mobile",
@@ -67,11 +72,13 @@
         "currency": "TWD",
         "merchant": "",
         "card4": "1234",
-        "time": "2026-11-20T14:32:00+08:00"
+        "time": "2026-11-20T14:32:00+08:00",
+        "instrument": "debit_card"
       }
     },
     {
       "name": "台新推播：帳戶轉出（帳號末五碼取後四碼）",
+      "observed": "2026-11",
       "message": {
         "channel": "push",
         "sender": "tw.com.taishinbank.mobile",
@@ -86,7 +93,8 @@
         "currency": "TWD",
         "merchant": "帳戶轉出",
         "card4": "2345",
-        "time": "2026-11-19T15:57:00+08:00"
+        "time": "2026-11-19T15:57:00+08:00",
+        "instrument": "account"
       }
     }
   ]

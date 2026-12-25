@@ -1,12 +1,10 @@
 {
-  "$schema": "../../../schema/rules.schema.json",
+  "$schema": "../../schema/rules.schema.json",
   "schema_version": 1,
   "provider": {
     "id": "obank",
     "name": "王道銀行",
-    "name_en": "O-Bank",
-    "country": "TW",
-    "timezone": "Asia/Taipei"
+    "name_en": "O-Bank"
   },
   "rules": [
     {
@@ -42,7 +40,8 @@
           ]
         }
       ],
-      "type": "expense"
+      "type": "expense",
+      "instrument": "debit_card"
     },
     {
       "id": "obank_card_settle",
@@ -81,7 +80,8 @@
           ]
         }
       ],
-      "type": "expense"
+      "type": "expense",
+      "instrument": "debit_card"
     },
     {
       "id": "obank_transfer_out",
@@ -116,6 +116,7 @@
         }
       ],
       "type": "expense",
+      "instrument": "account",
       "merchant": "帳戶轉出"
     },
     {
@@ -137,7 +138,8 @@
         }
       ],
       "type": "income",
-      "category": "income/rebate"
+      "instrument": "debit_card",
+      "category": "rebate"
     },
     {
       "id": "obank_push_debit",
@@ -155,7 +157,8 @@
           ]
         }
       ],
-      "type": "expense"
+      "type": "expense",
+      "instrument": "debit_card"
     },
     {
       "id": "obank_push_withdraw",
@@ -174,6 +177,7 @@
         }
       ],
       "type": "transfer",
+      "instrument": "account",
       "merchant": "提款"
     },
     {
@@ -193,6 +197,7 @@
         }
       ],
       "type": "expense",
+      "instrument": "account",
       "merchant": "帳戶轉出"
     }
   ]

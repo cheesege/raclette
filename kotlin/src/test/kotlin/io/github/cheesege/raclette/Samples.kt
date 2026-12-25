@@ -20,9 +20,11 @@ import java.time.OffsetDateTime
 data class Sample(val file: String, val name: String, val message: Message, val expected: JsonObject?)
 
 object Samples {
-    /** expected 一定要寫的欄位；category、time_source 選填（沒寫就不比） */
+    /** expected 一定要寫的欄位；其他選填（沒寫就不比） */
     private val REQUIRED = listOf("rule", "type", "amount", "currency", "merchant", "card4", "time")
-    private val OPTIONAL = listOf("category", "time_source")
+    private val OPTIONAL = listOf(
+        "time_source", "time_precision", "instrument", "reversal", "balance", "original_amount", "original_currency", "category",
+    )
 
     val repo: File = File(System.getProperty("raclette.repo") ?: "..").absoluteFile
 
@@ -71,7 +73,7 @@ object Samples {
 
     private fun normalize(e: JsonElement?): JsonElement = e ?: JsonNull
 
-    /** root 底下所有樣本的完整輸出，給 tools/cross_check.py 和 Python 的輸出比對 */
+    /** root 底下所有樣本的完整 explain 輸出（含解析結果），給 tools/cross_check.py 比對各語言 */
     fun dump(root: File): JsonArray {
         val rules = Raclette.load(root)
         return buildJsonArray {
@@ -80,7 +82,7 @@ object Samples {
                     buildJsonObject {
                         put("file", s.file)
                         put("name", s.name)
-                        put("result", run(rules, s) ?: JsonNull)
+                        put("explain", Raclette.explain(rules, s.message))
                     },
                 )
             }

@@ -1,9 +1,10 @@
 {
-  "$schema": "../../../schema/samples.schema.json",
+  "$schema": "../../schema/samples.schema.json",
   "schema_version": 1,
   "samples": [
     {
       "name": "LINE Pay 推播：有店家、沒有卡號",
+      "observed": "2026-11",
       "message": {
         "channel": "push",
         "sender": "jp.naver.line.android",
@@ -18,7 +19,8 @@
         "currency": "TWD",
         "merchant": "測試小吃",
         "card4": null,
-        "time": "2026-11-13T00:53:23+08:00"
+        "time": "2026-11-13T00:53:23+08:00",
+        "instrument": "e_wallet"
       }
     },
     {

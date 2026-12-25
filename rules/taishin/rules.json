@@ -1,12 +1,10 @@
 {
-  "$schema": "../../../schema/rules.schema.json",
+  "$schema": "../../schema/rules.schema.json",
   "schema_version": 1,
   "provider": {
     "id": "taishin",
     "name": "台新銀行",
-    "name_en": "Taishin International Bank",
-    "country": "TW",
-    "timezone": "Asia/Taipei"
+    "name_en": "Taishin International Bank"
   },
   "rules": [
     {
@@ -45,7 +43,8 @@
           ]
         }
       ],
-      "type": "expense"
+      "type": "expense",
+      "instrument": "account"
     },
     {
       "id": "taishin_push_debit",
@@ -78,7 +77,8 @@
           ]
         }
       ],
-      "type": "expense"
+      "type": "expense",
+      "instrument": "debit_card"
     },
     {
       "id": "taishin_push_transfer_out",
@@ -112,6 +112,7 @@
         }
       ],
       "type": "expense",
+      "instrument": "account",
       "merchant": "帳戶轉出"
     }
   ]

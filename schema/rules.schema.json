@@ -2,71 +2,207 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/cheesege/raclette/schema/rules.schema.json",
   "title": "Raclette 規則檔",
-  "description": "一家銀行或支付 App 的通知解析規則（schema_version 1）。規格見 docs/SPEC.md。",
+  "description": "一家台灣的銀行或支付 App 的通知解析規則（schema_version 1）。規格見 docs/SPEC.md。",
   "type": "object",
-  "required": ["schema_version", "provider", "rules"],
+  "required": [
+    "schema_version",
+    "provider",
+    "rules"
+  ],
   "additionalProperties": false,
   "properties": {
-    "$schema": {"type": "string"},
-    "schema_version": {"const": 1},
-    "provider": {"$ref": "#/$defs/provider"},
-    "rules": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/rule"}}
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "provider": {
+      "$ref": "#/$defs/provider"
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    }
   },
   "$defs": {
-    "id": {"type": "string", "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$", "maxLength": 64},
-    "regex": {"type": "string", "minLength": 1, "maxLength": 1000},
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "regex": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
     "provider": {
       "type": "object",
-      "required": ["id", "name"],
+      "required": [
+        "id",
+        "name"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": {"$ref": "#/$defs/id", "description": "全 repo 唯一，也是目錄名稱和規則 id 的前綴"},
-        "name": {"type": "string", "minLength": 1, "description": "顯示名稱（當地語言）"},
-        "name_en": {"type": "string", "minLength": 1},
-        "country": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2"},
-        "timezone": {"type": "string", "minLength": 1, "default": "Asia/Taipei", "description": "IANA 時區；通知裡的日期時間用這個時區解讀"}
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "全 repo 唯一，也是目錄名稱和規則 id 的前綴"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "顯示名稱（當地語言）"
+        },
+        "name_en": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "rule": {
       "type": "object",
-      "required": ["id", "name", "channel", "match", "patterns"],
+      "required": [
+        "id",
+        "name",
+        "channel",
+        "match",
+        "patterns"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": {"$ref": "#/$defs/id"},
-        "name": {"type": "string", "minLength": 1},
-        "notes": {"type": "string", "description": "給維護者看的備註，引擎不使用"},
-        "channel": {"enum": ["email", "push"]},
-        "match": {"type": "object"},
-        "gmail_query": {"type": "string", "minLength": 1, "description": "email 規則選填：Gmail 搜尋條件"},
-        "patterns": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/pattern"}},
-        "type": {"enum": ["expense", "income", "transfer"], "default": "expense"},
-        "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "default": "TWD", "description": "通知裡沒有幣別時用的幣別"},
-        "merchant": {"type": "string", "description": "通知裡抓不到店家時用的文字"},
-        "category": {"type": "string", "minLength": 1, "description": "建議分類，使用端可以忽略"}
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string",
+          "description": "給維護者看的備註，引擎不使用"
+        },
+        "channel": {
+          "enum": [
+            "email",
+            "push"
+          ]
+        },
+        "match": {
+          "type": "object"
+        },
+        "gmail_query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "email 規則選填：Gmail 搜尋條件"
+        },
+        "patterns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/pattern"
+          }
+        },
+        "type": {
+          "enum": [
+            "expense",
+            "income",
+            "transfer"
+          ],
+          "default": "expense"
+        },
+        "instrument": {
+          "enum": [
+            "credit_card",
+            "debit_card",
+            "account",
+            "e_wallet"
+          ],
+          "description": "付款工具：信用卡、簽帳金融卡、銀行帳戶、電子錢包"
+        },
+        "reversal": {
+          "enum": [
+            "refund",
+            "cancellation"
+          ],
+          "description": "退款或取消交易；一般交易不用寫"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "default": "TWD",
+          "description": "通知裡沒有幣別時用的幣別"
+        },
+        "merchant": {
+          "type": "string",
+          "description": "通知裡抓不到店家時用的文字"
+        },
+        "category": {
+          "enum": [
+            "rebate",
+            "interest",
+            "dividend",
+            "fee",
+            "salary"
+          ],
+          "description": "建議分類：回饋、利息、股利、手續費、薪資；使用端可以忽略"
+        }
       },
       "allOf": [
         {
-          "if": {"properties": {"channel": {"const": "email"}}},
+          "if": {
+            "properties": {
+              "channel": {
+                "const": "email"
+              }
+            }
+          },
           "then": {
             "properties": {
               "match": {
                 "type": "object",
-                "required": ["from"],
+                "required": [
+                  "from"
+                ],
                 "additionalProperties": false,
-                "properties": {"from": {"$ref": "#/$defs/regex"}, "subject": {"$ref": "#/$defs/regex"}}
+                "properties": {
+                  "from": {
+                    "$ref": "#/$defs/regex"
+                  },
+                  "subject": {
+                    "$ref": "#/$defs/regex"
+                  }
+                }
               }
             }
           }
         },
         {
-          "if": {"properties": {"channel": {"const": "push"}}},
+          "if": {
+            "properties": {
+              "channel": {
+                "const": "push"
+              }
+            }
+          },
           "then": {
             "properties": {
               "match": {
                 "type": "object",
-                "required": ["package"],
+                "required": [
+                  "package"
+                ],
                 "additionalProperties": false,
-                "properties": {"package": {"$ref": "#/$defs/regex"}, "title": {"$ref": "#/$defs/regex"}}
+                "properties": {
+                  "package": {
+                    "$ref": "#/$defs/regex"
+                  },
+                  "title": {
+                    "$ref": "#/$defs/regex"
+                  }
+                }
               },
               "gmail_query": false
             }
@@ -76,15 +212,35 @@
     },
     "pattern": {
       "type": "object",
-      "required": ["regex", "fields"],
+      "required": [
+        "regex",
+        "fields"
+      ],
       "additionalProperties": false,
       "properties": {
-        "regex": {"$ref": "#/$defs/regex"},
+        "regex": {
+          "$ref": "#/$defs/regex"
+        },
         "fields": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": {"enum": ["amount", "currency", "merchant", "card4", "datetime", "month", "day", "hour", "minute"]}
+          "items": {
+            "enum": [
+              "amount",
+              "currency",
+              "merchant",
+              "card4",
+              "datetime",
+              "month",
+              "day",
+              "hour",
+              "minute",
+              "balance",
+              "original_amount",
+              "original_currency"
+            ]
+          }
         }
       }
     }

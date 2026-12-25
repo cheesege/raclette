@@ -1,9 +1,10 @@
 {
-  "$schema": "../../../schema/samples.schema.json",
+  "$schema": "../../schema/samples.schema.json",
   "schema_version": 1,
   "samples": [
     {
       "name": "王道銀行 現金回饋入帳（沒有年份，用收信時間）",
+      "observed": "2026-11",
       "message": {
         "channel": "email",
         "sender": "service@o-bank.com",
@@ -19,11 +20,13 @@
         "merchant": "",
         "card4": null,
         "time": "2026-10-16T09:30:00+08:00",
-        "category": "income/rebate"
+        "category": "rebate",
+        "instrument": "debit_card"
       }
     },
     {
       "name": "王道 簽帳卡刷卡：沒有年份的日期",
+      "observed": "2026-11",
       "message": {
         "channel": "email",
         "sender": "alert@o-bank.com",
@@ -38,11 +41,13 @@
         "currency": "TWD",
         "merchant": "",
         "card4": "1234",
-        "time": "2026-11-12T13:13:00+08:00"
+        "time": "2026-11-12T13:13:00+08:00",
+        "instrument": "debit_card"
       }
     },
     {
       "name": "王道 簽帳卡國外交易：約新臺幣",
+      "observed": "2026-11",
       "message": {
         "channel": "email",
         "sender": "alert@o-bank.com",
@@ -57,11 +62,13 @@
         "currency": "TWD",
         "merchant": "",
         "card4": "1234",
-        "time": "2026-11-11T16:24:00+08:00"
+        "time": "2026-11-11T16:24:00+08:00",
+        "instrument": "debit_card"
       }
     },
     {
       "name": "王道 刷卡扣款：有店家，去掉連加前綴",
+      "observed": "2026-11",
       "message": {
         "channel": "email",
         "sender": "alert@o-bank.com",
@@ -76,11 +83,13 @@
         "currency": "TWD",
         "merchant": "麥當勞",
         "card4": "1234",
-        "time": "2026-11-06T12:00:00+08:00"
+        "time": "2026-11-06T12:00:00+08:00",
+        "instrument": "debit_card"
       }
     },
     {
       "name": "王道 刷卡扣款：純文字（每行一個欄位）、跨年",
+      "observed": "2026-11",
       "message": {
         "channel": "email",
         "sender": "alert@o-bank.com",
@@ -95,11 +104,13 @@
         "currency": "TWD",
         "merchant": "範例健身－中山店",
         "card4": "1234",
-        "time": "2026-12-30T12:00:00+08:00"
+        "time": "2026-12-30T12:00:00+08:00",
+        "instrument": "debit_card"
       }
     },
     {
       "name": "王道 帳戶轉出：只有幾日幾時幾分",
+      "observed": "2026-11",
       "message": {
         "channel": "email",
         "sender": "alert@o-bank.com",
@@ -114,11 +125,13 @@
         "currency": "TWD",
         "merchant": "帳戶轉出",
         "card4": null,
-        "time": "2026-11-10T16:47:00+08:00"
+        "time": "2026-11-10T16:47:00+08:00",
+        "instrument": "account"
       }
     },
     {
       "name": "王道 帳戶轉出：月底轉、隔月 1 日才收到信",
+      "observed": "2026-11",
       "message": {
         "channel": "email",
         "sender": "alert@o-bank.com",
@@ -133,11 +146,13 @@
         "currency": "TWD",
         "merchant": "帳戶轉出",
         "card4": null,
-        "time": "2026-10-31T23:58:00+08:00"
+        "time": "2026-10-31T23:58:00+08:00",
+        "instrument": "account"
       }
     },
     {
       "name": "王道推播：簽帳卡刷卡",
+      "observed": "2026-11",
       "message": {
         "channel": "push",
         "sender": "com.obank.tw.eb",
@@ -152,11 +167,13 @@
         "currency": "TWD",
         "merchant": "",
         "card4": null,
-        "time": "2026-11-12T13:14:05+08:00"
+        "time": "2026-11-12T13:14:05+08:00",
+        "instrument": "debit_card"
       }
     },
     {
       "name": "王道推播：跨行提款記成轉帳",
+      "observed": "2026-11",
       "message": {
         "channel": "push",
         "sender": "com.obank.tw.eb",
@@ -171,11 +188,13 @@
         "currency": "TWD",
         "merchant": "提款",
         "card4": null,
-        "time": "2026-11-13T14:34:15+08:00"
+        "time": "2026-11-13T14:34:15+08:00",
+        "instrument": "account"
       }
     },
     {
       "name": "王道推播：帳戶轉出",
+      "observed": "2026-11",
       "message": {
         "channel": "push",
         "sender": "com.obank.tw.eb",
@@ -190,11 +209,13 @@
         "currency": "TWD",
         "merchant": "帳戶轉出",
         "card4": null,
-        "time": "2026-11-19T18:05:20+08:00"
+        "time": "2026-11-19T18:05:20+08:00",
+        "instrument": "account"
       }
     },
     {
       "name": "王道推播：簽帳卡國外交易",
+      "observed": "2026-11",
       "message": {
         "channel": "push",
         "sender": "com.obank.tw.eb",
@@ -209,7 +230,8 @@
         "currency": "TWD",
         "merchant": "",
         "card4": null,
-        "time": "2026-11-15T18:27:10+08:00"
+        "time": "2026-11-15T18:27:10+08:00",
+        "instrument": "debit_card"
       }
     },
     {

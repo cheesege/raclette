@@ -21,6 +21,9 @@ from validate import Report, check_root, portability
         r"[a-z&&[^b]]",
         r"a{x",
         r"\v",
+        r"[\S]",
+        r"[]a]",
+        r"[^]",
     ],
 )
 def test_not_portable(regex: str) -> None:

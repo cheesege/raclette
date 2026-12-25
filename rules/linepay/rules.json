@@ -1,12 +1,10 @@
 {
-  "$schema": "../../../schema/rules.schema.json",
+  "$schema": "../../schema/rules.schema.json",
   "schema_version": 1,
   "provider": {
     "id": "linepay",
     "name": "LINE Pay",
-    "name_en": "LINE Pay",
-    "country": "TW",
-    "timezone": "Asia/Taipei"
+    "name_en": "LINE Pay"
   },
   "rules": [
     {
@@ -32,7 +30,8 @@
           ]
         }
       ],
-      "type": "expense"
+      "type": "expense",
+      "instrument": "e_wallet"
     }
   ]
 }

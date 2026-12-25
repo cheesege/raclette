@@ -1,9 +1,10 @@
 {
-  "$schema": "../../../schema/samples.schema.json",
+  "$schema": "../../schema/samples.schema.json",
   "schema_version": 1,
   "samples": [
     {
       "name": "LINE Bank 推播：存入（股利），帳號後四碼",
+      "observed": "2026-11",
       "message": {
         "channel": "push",
         "sender": "com.linebank.tw",
@@ -18,7 +19,8 @@
         "currency": "TWD",
         "merchant": "0000FUND",
         "card4": "2345",
-        "time": "2026-11-11T09:02:53+08:00"
+        "time": "2026-11-11T09:02:53+08:00",
+        "instrument": "account"
       }
     },
     {

@@ -6,11 +6,20 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from raclette.engine import Message, Rule, load, parse
+from raclette.engine import Message, Rule, explain, load, parse
 
-# expected 一定要寫的欄位；category、time_source 選填（沒寫就不比）
+# expected 一定要寫的欄位；其他選填（沒寫就不比）
 REQUIRED = ("rule", "type", "amount", "currency", "merchant", "card4", "time")
-OPTIONAL = ("category", "time_source")
+OPTIONAL = (
+    "time_source",
+    "time_precision",
+    "instrument",
+    "reversal",
+    "balance",
+    "original_amount",
+    "original_currency",
+    "category",
+)
 
 
 @dataclass(frozen=True)
@@ -76,6 +85,9 @@ def mismatches(got: dict[str, Any] | None, want: dict[str, Any] | None) -> list[
 
 
 def dump(root: Path) -> list[dict[str, Any]]:
-    """root 底下所有樣本的完整輸出，給 tools/cross_check.py 和 Kotlin 的輸出比對"""
+    """root 底下所有樣本的完整 explain 輸出（含解析結果），給 tools/cross_check.py 比對各語言"""
     rules = load(root)
-    return [{"file": s.file, "name": s.name, "result": run(rules, s)} for s in load_samples(root)]
+    return [
+        {"file": s.file, "name": s.name, "explain": explain(rules, s.message)}
+        for s in load_samples(root)
+    ]

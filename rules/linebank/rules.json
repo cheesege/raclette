@@ -1,12 +1,10 @@
 {
-  "$schema": "../../../schema/rules.schema.json",
+  "$schema": "../../schema/rules.schema.json",
   "schema_version": 1,
   "provider": {
     "id": "linebank",
     "name": "LINE Bank",
-    "name_en": "LINE Bank Taiwan",
-    "country": "TW",
-    "timezone": "Asia/Taipei"
+    "name_en": "LINE Bank Taiwan"
   },
   "rules": [
     {
@@ -38,7 +36,8 @@
           ]
         }
       ],
-      "type": "income"
+      "type": "income",
+      "instrument": "account"
     }
   ]
 }

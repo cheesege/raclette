@@ -1,5 +1,8 @@
 package io.github.cheesege.raclette
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -8,8 +11,8 @@ import org.junit.Test
 import java.math.BigDecimal
 
 class EngineTest {
-    private fun doc(vararg rules: String, timezone: String = "Asia/Taipei") =
-        """{"schema_version":1,"provider":{"id":"x","name":"X","timezone":"$timezone"},"rules":[${rules.joinToString(",")}]}"""
+    private fun doc(vararg rules: String) =
+        """{"schema_version":1,"provider":{"id":"x","name":"X"},"rules":[${rules.joinToString(",")}]}"""
 
     private fun rule(
         id: String = "x_push",
@@ -41,7 +44,7 @@ class EngineTest {
 
     @Test fun legacyParmesanFormat() {
         val got = Raclette.parse(Raclette.loads("""{"version":1,"rules":[${rule()}]}"""), push("付款 1,200"))!!
-        assertEquals(listOf("x_push", null, BigDecimal("1200"), "Asia/Taipei"), listOf(got.ruleId, got.providerId, got.amount, got.timezone))
+        assertEquals(listOf("x_push", null, BigDecimal("1200")), listOf(got.ruleId, got.providerId, got.amountDecimal))
     }
 
     @Test fun bundleFormat() {
@@ -61,15 +64,12 @@ class EngineTest {
         assertEquals("ab", Raclette.truncate("ab", 5))
     }
 
-    @Test fun timezoneFromProviderAndOverride() {
+    @Test fun timeIsTaipei() {
         val r = rule(patterns = """[{"regex":"付款\\s*([\\d,]+)","fields":["amount"]},{"regex":"(\\d{4}/\\d\\d/\\d\\d \\d\\d:\\d\\d)","fields":["datetime"]}]""")
-        val body = "2026/11/03 12:00 付款 100"
-        val tokyo = Raclette.parse(Raclette.loads(doc(r, timezone = "Asia/Tokyo")), push(body))!!
-        val taipei = Raclette.parse(Raclette.loads(doc(r)), push(body))!!
-        assertEquals(3600 * 1000L, taipei.timeMs - tokyo.timeMs)
-        assertEquals("2026-11-03T12:00:00+09:00", tokyo.toJson()["time"]!!.toString().trim('"'))
-        val override = Raclette.parse(Raclette.loads(doc(r, timezone = "Asia/Tokyo")), push(body), zone = "Asia/Taipei")!!
-        assertEquals(taipei.timeMs, override.timeMs)
+        val got = Raclette.parse(Raclette.loads(doc(r)), push("2026/11/03 12:00 付款 100"))!!
+        assertEquals("2026-11-03T12:00:00+08:00", got.toJson()["time"]!!.jsonPrimitive.content)
+        assertEquals(1793678400000L, got.timeMs)
+        assertEquals("message" to "minute", got.timeSource to got.timePrecision)
     }
 
     @Test fun senderCaseInsensitiveTitleCaseSensitive() {
@@ -81,9 +81,14 @@ class EngineTest {
     @Test fun asciiDigitsOnly() = assertNull(Raclette.parse(Raclette.loads(doc(rule())), push("付款 １００")))
 
     @Test fun parseAmount() {
-        val cases = mapOf("1,280" to "1280", "12.99" to "12.99", "1，000" to "1000", "0" to null, "1_000" to null, "１２" to null, "1e3" to null, "" to null)
-        for ((raw, want) in cases) assertEquals(raw, want, Raclette.parseAmount(raw)?.toPlainString())
+        val cases = mapOf(
+            "1,280" to "1280", "12.99" to "12.99", "1，000" to "1000", "0" to null, "1_000" to null, "１２" to null, "1e3" to null, "" to null,
+            "007" to "7", "00.50" to "0.50", "1." to null, ".5" to null,
+        )
+        for ((raw, want) in cases) assertEquals(raw, want, Raclette.parseAmount(raw))
         assertNull(Raclette.parseAmount(null))
+        assertEquals("0", Raclette.canonicalNumber("000"))
+        assertNull(Raclette.canonicalNumber("-1"))
     }
 
     @Test fun normalizeCurrency() {
@@ -91,7 +96,53 @@ class EngineTest {
         for ((raw, want) in cases) assertEquals(raw, want, Raclette.normalizeCurrency(raw))
     }
 
-    @Test fun yearZeroIsInvalid() = assertNull(Raclette.parseDateTime("0000/01/01", "Asia/Taipei"))
+    @Test fun yearZeroIsInvalid() = assertNull(Raclette.parseDateTime("0000/01/01"))
+
+    @Test fun unknownInstrumentRejected() = rejects(doc(rule(extra = ""","instrument":"cash"""")), "instrument")
+
+    @Test fun recognizeAndExplain() {
+        val rules = Raclette.loads(doc(rule(match = """{"package":"^com\\.x$","title":"付款"}""")))
+        val m = push("您有一筆新訊息", title = "公告")
+        assertNull(Raclette.parse(rules, m))
+        assertEquals("x", Raclette.recognize(rules, m))
+        assertNull(Raclette.recognize(rules, Message("push", "com.other", "", "", 0)))
+        val trace = Raclette.explain(rules, m)
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"recognized":"x","rules":[{"rule":"x_push","title_matched":false,"patterns":[{"matched":false,"groups":{}}],"amount":null,"selected":false}],"result":null}""",
+            ),
+            trace,
+        )
+        val hit = Raclette.explain(rules, push("付款 1,200", title = "付款"))
+        assertEquals("1200", hit["result"]!!.jsonObject["amount"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun pushPackages() = assertEquals(listOf("^com\\.x$"), Raclette.pushPackages(Raclette.loads(doc(rule()))))
+
+    private fun parsed(
+        amount: String = "210",
+        card4: String? = null,
+        timeMs: Long = 1_793_000_000_000,
+        precision: String = "minute",
+        type: String = "expense",
+        reversal: String? = null,
+    ) = Parsed("x_push", "x", type, amount, "TWD", "", card4, timeMs, "message", precision, reversal = reversal)
+
+    @Test fun sameTransaction() {
+        val a = parsed()
+        assertEquals("x|expense|TWD|210", Raclette.dedupKey(a))
+        assertEquals(Raclette.dedupKey(a), Raclette.dedupKey(parsed(amount = "210.00")))
+        assert(Raclette.sameTransaction(a, parsed(card4 = "1234", timeMs = a.timeMs + 29 * 60_000)))
+        assert(!Raclette.sameTransaction(a, parsed(timeMs = a.timeMs + 31 * 60_000)))
+        assert(!Raclette.sameTransaction(parsed(card4 = "1234"), parsed(card4 = "5678")))
+        assert(!Raclette.sameTransaction(a, parsed(amount = "211")))
+        assert(!Raclette.sameTransaction(a, parsed(type = "transfer")))
+        assert(!Raclette.sameTransaction(a, parsed(reversal = "refund")))
+        val noon = 1_793_678_400_000L
+        val day = parsed(timeMs = noon, precision = "day")
+        assert(Raclette.sameTransaction(day, parsed(timeMs = noon + 9 * 3_600_000)))
+        assert(!Raclette.sameTransaction(day, parsed(timeMs = noon + 12 * 3_600_000)))
+    }
 
     @Test fun gmailQuery() {
         val email = """{"id":"x_mail","name":"x","channel":"email","match":{"from":"x\\.example"},"gmail_query":"from:x.example","patterns":[{"regex":"付款\\s*([\\d,]+)","fields":["amount"]}]}"""

@@ -19,7 +19,9 @@
         "merchant": "範例火鍋 台北店",
         "card4": "1234",
         "time": "2026-11-03T19:42:00+08:00",
-        "time_source": "message"
+        "time_source": "message",
+        "time_precision": "minute",
+        "instrument": "credit_card"
       }
     },
     {
@@ -38,7 +40,8 @@
         "currency": "USD",
         "merchant": "",
         "card4": "5678",
-        "time": "2026-10-31T12:00:00+08:00"
+        "time": "2026-10-31T12:00:00+08:00",
+        "time_precision": "day"
       }
     },
     {
@@ -57,7 +60,8 @@
         "currency": "JPY",
         "merchant": "",
         "card4": null,
-        "time": "2026-11-03T08:05:09+08:00"
+        "time": "2026-11-03T08:05:09+08:00",
+        "time_precision": "second"
       }
     },
     {
@@ -135,8 +139,10 @@
         "merchant": "退款",
         "card4": "1234",
         "time": "2026-11-03T09:00:00+08:00",
-        "category": "income/refund",
-        "time_source": "received"
+        "instrument": "credit_card",
+        "reversal": "refund",
+        "time_source": "received",
+        "time_precision": "second"
       }
     },
     {
@@ -152,6 +158,114 @@
         "rule": "example_bank_email",
         "type": "expense",
         "amount": "50",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-11-03T09:00:00+08:00"
+      }
+    },
+    {
+      "name": "國外交易：原始幣別金額、餘額（可以是 0）、建議分類",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "國外交易",
+        "body": "國外交易約新臺幣 1,285 元，原始金額 USD 39.90，可用餘額 0",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_foreign",
+        "type": "expense",
+        "amount": "1285",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-11-04T08:10:00+08:00",
+        "original_currency": "USD",
+        "original_amount": "39.90",
+        "balance": "0",
+        "category": "fee",
+        "instrument": "debit_card"
+      }
+    },
+    {
+      "name": "原始幣別別名、餘額去前導 0 和千分位",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "國外交易",
+        "body": "約新臺幣 300 元 原始金額 日圓 1,000 可用餘額 0,012,345.60",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_foreign",
+        "type": "expense",
+        "amount": "300",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-11-04T08:10:00+08:00",
+        "original_currency": "JPY",
+        "original_amount": "1000",
+        "balance": "12345.60"
+      }
+    },
+    {
+      "name": "認不得的原始幣別是 null、沒有餘額是 null",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "國外交易",
+        "body": "約新臺幣 300 元 原始金額 US$ 0 可用餘額 --",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_foreign",
+        "type": "expense",
+        "amount": "300",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-11-04T08:10:00+08:00",
+        "original_currency": "USD",
+        "original_amount": null,
+        "balance": null
+      }
+    },
+    {
+      "name": "取消交易",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "交易取消",
+        "body": "您的交易已取消 120 元",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_cancel",
+        "type": "expense",
+        "amount": "120",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-11-04T08:10:00+08:00",
+        "reversal": "cancellation",
+        "instrument": "debit_card"
+      }
+    },
+    {
+      "name": "金額前導 0 去掉、小數照原樣",
+      "message": {
+        "channel": "email",
+        "sender": "notice@sample-bank.example",
+        "title": "信用卡消費通知",
+        "body": "消費金額：NT$ 0,050.50\n",
+        "received": "2026-11-03T09:00:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_email",
+        "type": "expense",
+        "amount": "50.50",
         "currency": "TWD",
         "merchant": "",
         "card4": null,
@@ -175,7 +289,10 @@
         "merchant": "全家便利商店",
         "card4": null,
         "time": "2026-11-04T08:10:00+08:00",
-        "time_source": "received"
+        "time_source": "received",
+        "instrument": "e_wallet",
+        "reversal": null,
+        "balance": null
       }
     },
     {
@@ -269,7 +386,9 @@
         "merchant": "帳戶轉出",
         "card4": null,
         "time": "2026-12-31T23:59:00+08:00",
-        "time_source": "message"
+        "time_source": "message",
+        "time_precision": "minute",
+        "instrument": "account"
       }
     },
     {
@@ -365,7 +484,8 @@
         "currency": "TWD",
         "merchant": "帳戶轉出",
         "card4": null,
-        "time": "2026-11-09T12:00:00+08:00"
+        "time": "2026-11-09T12:00:00+08:00",
+        "time_precision": "day"
       }
     },
     {

@@ -6,16 +6,18 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.add
 import java.io.File
 import java.math.BigDecimal
 import java.time.DateTimeException
 import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.regex.Pattern
 
@@ -37,8 +39,6 @@ public data class Provider(
     val id: String,
     val name: String,
     val nameEn: String? = null,
-    val country: String? = null,
-    val timezone: String = Raclette.DEFAULT_TIMEZONE,
 )
 
 public class Rule internal constructor(
@@ -52,17 +52,20 @@ public class Rule internal constructor(
     public val provider: Provider?,
     public val type: String,
     public val currency: String,
-    /** 規則建議的分類；使用端可以忽略 */
-    public val category: String?,
     /** 通知裡抓不到店家時用的文字（例如「帳戶轉出」） */
     public val merchant: String,
+    public val instrument: String?,
+    public val reversal: String?,
+    /** 建議分類；使用端可以忽略 */
+    public val category: String?,
     /** 只有 email 規則用：Gmail 搜尋條件 */
     public val gmailQuery: String?,
 ) {
-    public val timezone: String get() = provider?.timezone ?: Raclette.DEFAULT_TIMEZONE
+    public fun senderMatches(m: Message): Boolean = m.channel == channel && sender.matcher(m.sender).find()
 
-    public fun matches(m: Message): Boolean =
-        m.channel == channel && sender.matcher(m.sender).find() && (title == null || title.matcher(m.title).find())
+    public fun titleMatches(m: Message): Boolean = title == null || title.matcher(m.title).find()
+
+    public fun matches(m: Message): Boolean = senderMatches(m) && titleMatches(m)
 
     override fun toString(): String = "Rule($id)"
 }
@@ -71,34 +74,49 @@ public data class Parsed(
     val ruleId: String,
     val providerId: String?,
     val type: String,
-    val amount: BigDecimal,
+    /** 十進位字串（canonicalNumber） */
+    val amount: String,
     val currency: String,
     val merchant: String,
     val card4: String?,
     val timeMs: Long,
     /** message：時間是從通知裡解析出來的；received：通知裡沒有，用收到的時間 */
     val timeSource: String,
-    val timezone: String,
-    val category: String?,
+    /** second | minute | day：通知裡的時間精確到哪裡（received 算 second） */
+    val timePrecision: String,
+    val instrument: String? = null,
+    val reversal: String? = null,
+    val balance: String? = null,
+    val originalAmount: String? = null,
+    val originalCurrency: String? = null,
+    val category: String? = null,
 ) {
+    val amountDecimal: BigDecimal get() = BigDecimal(amount)
+
     /** 跨語言比對用的標準輸出（tools/cross_check.py） */
     public fun toJson(): JsonObject = buildJsonObject {
         put("rule", ruleId)
         put("provider", providerId)
         put("type", type)
-        put("amount", amount.toPlainString())
+        put("amount", amount)
         put("currency", currency)
         put("merchant", merchant)
         put("card4", card4)
-        put("time", Raclette.formatTime(timeMs, timezone))
+        put("time", Raclette.formatTime(timeMs))
         put("time_ms", timeMs)
         put("time_source", timeSource)
+        put("time_precision", timePrecision)
+        put("instrument", instrument)
+        put("reversal", reversal)
+        put("balance", balance)
+        put("original_amount", originalAmount)
+        put("original_currency", originalCurrency)
         put("category", category)
     }
 }
 
 /**
- * 通知 → 交易資訊的解析引擎。行為定義在 docs/SPEC.md，和 python/ 的實作逐字對應。
+ * 通知 → 交易資訊的解析引擎。行為定義在 docs/SPEC.md，和 python/、js/ 的實作逐字對應。
  *
  * regex 只用一般的 ( ) 群組，`fields` 列出每個群組對應的欄位；pattern 依序套用在「標題＋換行＋內文」上，
  * 同一個欄位以先找到的為準。regex 用 java.util.regex 預設的 ASCII 語意（\d \w \s \b），加上 UNIX_LINES
@@ -106,14 +124,21 @@ public data class Parsed(
  */
 public object Raclette {
     public const val SCHEMA_VERSION: Int = 1
-    public const val DEFAULT_TIMEZONE: String = "Asia/Taipei"
     public const val DEFAULT_CURRENCY: String = "TWD"
+
+    /** 台灣從 1980 年起都是 UTC+8、沒有夏令時間，所以直接用固定時差 */
+    public val TAIPEI: ZoneOffset = ZoneOffset.ofHours(8)
 
     /** 標題＋換行＋內文最多幾個字元（code point），超過的部分不看 */
     public const val MAX_INPUT_CHARS: Int = 16384
 
-    public val FIELDS: Set<String> = setOf("amount", "currency", "merchant", "card4", "datetime", "month", "day", "hour", "minute")
+    public val FIELDS: Set<String> = setOf(
+        "amount", "currency", "merchant", "card4", "datetime", "month", "day", "hour", "minute",
+        "balance", "original_amount", "original_currency",
+    )
     public val TYPES: Set<String> = setOf("expense", "income", "transfer")
+    public val INSTRUMENTS: Set<String> = setOf("credit_card", "debit_card", "account", "e_wallet")
+    public val REVERSALS: Set<String> = setOf("refund", "cancellation")
 
     /** 通知裡常見的幣別寫法 → ISO 4217 */
     private val CURRENCY_ALIASES = mapOf(
@@ -130,7 +155,7 @@ public object Raclette {
     private const val FLAGS = Pattern.UNIX_LINES
     private val DATE = Pattern.compile("""(\d{2,4})[/\-.年](\d{1,2})[/\-.月](\d{1,2})日?(?:\s*(\d{1,2}):(\d{2})(?::(\d{2}))?)?""", FLAGS)
     private val ISO_CURRENCY = Pattern.compile("[A-Z]{3}")
-    private val AMOUNT = Pattern.compile("""[0-9]+(?:\.[0-9]+)?""")
+    private val NUMBER = Pattern.compile("""([0-9]+)(\.[0-9]+)?""")
     private val ISO_TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxxx")
 
     // ---------- 載入 ----------
@@ -176,18 +201,7 @@ public object Raclette {
     private fun document(data: JsonObject, source: String): List<Rule> {
         checkVersion(data, source)
         val p = data["provider"]?.obj(source) ?: throw RuleException("$source：缺少 provider")
-        val provider = Provider(
-            id = p.str("id", source),
-            name = p.str("name", source),
-            nameEn = p.optStr("name_en"),
-            country = p.optStr("country"),
-            timezone = p.optStr("timezone") ?: DEFAULT_TIMEZONE,
-        )
-        try {
-            ZoneId.of(provider.timezone) // 時區打錯直接報錯
-        } catch (e: DateTimeException) {
-            throw RuleException("$source：不認得的時區 ${provider.timezone}", e)
-        }
+        val provider = Provider(id = p.str("id", source), name = p.str("name", source), nameEn = p.optStr("name_en"))
         return data.array("rules", source).map { rule(it.obj(source), provider, source) }
     }
 
@@ -203,6 +217,10 @@ public object Raclette {
         if (channel != "email" && channel != "push") throw RuleException("$where：channel 要是 email 或 push")
         val type = r.optStr("type") ?: "expense"
         if (type !in TYPES) throw RuleException("$where：不認得的 type $type")
+        for ((key, allowed) in listOf("instrument" to INSTRUMENTS, "reversal" to REVERSALS)) {
+            val v = r.optStr(key)
+            if (v != null && v !in allowed) throw RuleException("$where：不認得的 $key $v")
+        }
         val patterns = r.array("patterns", where).map { p ->
             val o = p.obj(where)
             val regex = compile(o.str("regex", where), 0, where)
@@ -229,8 +247,10 @@ public object Raclette {
             provider = provider,
             type = type,
             currency = r.optStr("currency") ?: DEFAULT_CURRENCY,
-            category = r.optStr("category"),
             merchant = r.optStr("merchant").orEmpty(),
+            instrument = r.optStr("instrument"),
+            reversal = r.optStr("reversal"),
+            category = r.optStr("category"),
             gmailQuery = r.optStr("gmail_query"),
         )
     }
@@ -245,54 +265,122 @@ public object Raclette {
     public fun gmailQuery(rules: List<Rule>): String =
         rules.filter { it.channel == "email" && it.gmailQuery != null }.joinToString(" OR ") { "(${it.gmailQuery})" }
 
+    /** 推播規則的套件名稱 regex（給 NotificationListener 先過濾不相關的通知） */
+    public fun pushPackages(rules: List<Rule>): List<String> =
+        rules.filter { it.channel == "push" }.map { it.sender.pattern() }.toSortedSet().toList()
+
     // ---------- 解析 ----------
 
-    /** 第一條對得上而且抓得到金額的規則；都對不上回傳 null。zone 給了就蓋過規則檔的時區 */
-    @JvmOverloads
-    public fun parse(rules: List<Rule>, m: Message, zone: String? = null, maxInputChars: Int = MAX_INPUT_CHARS): Parsed? {
-        val text = truncate("${m.title}\n${m.body}", maxInputChars)
-        for (rule in rules) {
-            if (!rule.matches(m)) continue
-            val found = mutableMapOf<String, String>()
+    private fun input(m: Message, max: Int) = truncate("${m.title}\n${m.body}", max)
+
+    /** 套用規則的每個 pattern；回傳抓到的欄位，以及每個 pattern 的比對紀錄（給 explain） */
+    private fun capture(rule: Rule, text: String): Pair<Map<String, String>, JsonArray> {
+        val found = mutableMapOf<String, String>()
+        val trace = buildJsonArray {
             for ((regex, fields) in rule.patterns) {
                 val hit = regex.matcher(text)
-                if (!hit.find()) continue
-                fields.forEachIndexed { i, name ->
-                    val value = hit.group(i + 1)
-                    if (value != null && name !in found) found[name] = value.trim { it in WHITESPACE }
+                val matched = hit.find()
+                val groups = buildJsonObject {
+                    if (matched) {
+                        fields.forEachIndexed { i, name ->
+                            val v = hit.group(i + 1)?.trim { it in WHITESPACE }
+                            put(name, v)
+                            if (v != null && name !in found) found[name] = v
+                        }
+                    }
                 }
+                add(buildJsonObject { put("matched", matched); put("groups", groups) })
             }
-            val amount = parseAmount(found["amount"]) ?: continue
-            val tz = zone ?: rule.timezone
-            val timeMs = parseDateTime(found["datetime"], tz) ?: dateTimeFromParts(found, m.receivedMs, tz)
-            return Parsed(
-                ruleId = rule.id,
-                providerId = rule.provider?.id,
-                type = rule.type,
-                amount = amount,
-                currency = normalizeCurrency(found["currency"]) ?: rule.currency,
-                merchant = found["merchant"]?.takeIf { it.isNotEmpty() } ?: rule.merchant,
-                card4 = found["card4"],
-                timeMs = timeMs ?: m.receivedMs,
-                timeSource = if (timeMs != null) "message" else "received",
-                timezone = tz,
-                category = rule.category,
-            )
+        }
+        return found to trace
+    }
+
+    private fun result(rule: Rule, found: Map<String, String>, receivedMs: Long): Parsed? {
+        val amount = parseAmount(found["amount"]) ?: return null
+        val hit = parseDateTime(found["datetime"]) ?: dateTimeFromParts(found, receivedMs)
+        return Parsed(
+            ruleId = rule.id,
+            providerId = rule.provider?.id,
+            type = rule.type,
+            amount = amount,
+            currency = normalizeCurrency(found["currency"]) ?: rule.currency,
+            merchant = found["merchant"]?.takeIf { it.isNotEmpty() } ?: rule.merchant,
+            card4 = found["card4"],
+            timeMs = hit?.first ?: receivedMs,
+            timeSource = if (hit != null) "message" else "received",
+            timePrecision = hit?.second ?: "second",
+            instrument = rule.instrument,
+            reversal = rule.reversal,
+            balance = canonicalNumber(found["balance"]),
+            originalAmount = parseAmount(found["original_amount"]),
+            originalCurrency = normalizeCurrency(found["original_currency"]),
+            category = rule.category,
+        )
+    }
+
+    /** 第一條對得上而且抓得到金額的規則；都對不上回傳 null */
+    @JvmOverloads
+    public fun parse(rules: List<Rule>, m: Message, maxInputChars: Int = MAX_INPUT_CHARS): Parsed? {
+        val text = input(m, maxInputChars)
+        for (rule in rules) {
+            if (!rule.matches(m)) continue
+            return result(rule, capture(rule, text).first, m.receivedMs) ?: continue
         }
         return null
+    }
+
+    /**
+     * 寄件者對得上哪個提供者（不看標題和內文）。parse() 沒結果但這裡有，
+     * 表示「應該是某家的通知，但規則抓不到」：可以提示使用者貢獻樣本。
+     */
+    public fun recognize(rules: List<Rule>, m: Message): String? =
+        rules.firstOrNull { it.senderMatches(m) }?.let { it.provider?.id ?: it.id }
+
+    /** 除錯用：每條寄件者對得上的規則，標題、每個 pattern 有沒有命中、抓到什麼 */
+    @JvmOverloads
+    public fun explain(rules: List<Rule>, m: Message, maxInputChars: Int = MAX_INPUT_CHARS): JsonObject {
+        val text = input(m, maxInputChars)
+        var result: Parsed? = null
+        val traces = buildJsonArray {
+            for (rule in rules) {
+                if (!rule.senderMatches(m)) continue
+                val (found, patterns) = capture(rule, text)
+                val titleOk = rule.titleMatches(m)
+                val got = if (titleOk) result(rule, found, m.receivedMs) else null
+                val selected = result == null && got != null
+                if (selected) result = got
+                add(
+                    buildJsonObject {
+                        put("rule", rule.id)
+                        put("title_matched", titleOk)
+                        put("patterns", patterns)
+                        put("amount", got?.amount)
+                        put("selected", selected)
+                    },
+                )
+            }
+        }
+        return buildJsonObject {
+            put("recognized", recognize(rules, m))
+            put("rules", traces)
+            put("result", result?.toJson() ?: JsonNull)
+        }
     }
 
     /** 以 code point 計算長度（和 Python 的字串一樣），不切開代理對 */
     internal fun truncate(text: String, max: Int): String =
         if (text.codePointCount(0, text.length) <= max) text else text.substring(0, text.offsetByCodePoints(0, max))
 
-    /** 去掉千分位後必須是「數字[.數字]」，而且大於 0 */
-    public fun parseAmount(value: String?): BigDecimal? {
+    /** 去掉千分位後必須是「數字[.數字]」；整數部分去掉多餘的前導 0，小數部分照原樣 */
+    public fun canonicalNumber(value: String?): String? {
         if (value.isNullOrEmpty()) return null
-        val plain = value.replace(",", "").replace("，", "")
-        if (!AMOUNT.matcher(plain).matches()) return null
-        return BigDecimal(plain).takeIf { it.signum() > 0 }
+        val hit = NUMBER.matcher(value.replace(",", "").replace("，", ""))
+        if (!hit.matches()) return null
+        return hit.group(1).trimStart('0').ifEmpty { "0" } + (hit.group(2) ?: "")
     }
+
+    /** canonicalNumber，而且大於 0 */
+    public fun parseAmount(value: String?): String? = canonicalNumber(value)?.takeIf { BigDecimal(it).signum() > 0 }
 
     public fun normalizeCurrency(value: String?): String? {
         val v = value?.trim { it in WHITESPACE }?.takeIf { it.isNotEmpty() } ?: return null
@@ -300,34 +388,37 @@ public object Raclette {
         return CURRENCY_ALIASES[v] ?: CURRENCY_ALIASES[up] ?: up.takeIf { ISO_CURRENCY.matcher(it).matches() }
     }
 
-    /** YYYY/MM/DD[ HH:MM[:SS]]（也接受 - . 年月日）；2–3 位數的年份是民國年；沒有時間就算中午 12 點 */
-    public fun parseDateTime(value: String?, zone: String): Long? {
+    /**
+     * YYYY/MM/DD[ HH:MM[:SS]]（也接受 - . 年月日）；2–3 位數的年份是民國年；沒有時間就算中午 12 點。
+     * 回傳 (epoch ms, 精確度)
+     */
+    public fun parseDateTime(value: String?): Pair<Long, String>? {
         if (value.isNullOrEmpty()) return null
         val hit = DATE.matcher(value)
         if (!hit.find()) return null
         val y = hit.group(1)
         val year = y.toInt() + if (y.length <= 3) 1911 else 0
-        return epochMs(
+        val ms = epochMs(
             year,
             hit.group(2).toInt(),
             hit.group(3).toInt(),
             hit.group(4)?.toInt() ?: 12,
             hit.group(5)?.toInt() ?: 0,
             hit.group(6)?.toInt() ?: 0,
-            zone,
-        )
+        ) ?: return null
+        return ms to if (hit.group(6) != null) "second" else if (hit.group(4) != null) "minute" else "day"
     }
 
     /**
      * 沒有年份的日期：day 必有，month、hour、minute 選填（沒有時間算中午 12 點）。
      * 缺的年（或年、月）取「不晚於收到通知隔天」的最近一個：1 月收到 12 月 30 日的通知算去年。
      */
-    public fun dateTimeFromParts(found: Map<String, String>, receivedMs: Long, zone: String): Long? {
+    public fun dateTimeFromParts(found: Map<String, String>, receivedMs: Long): Pair<Long, String>? {
         val day = found["day"]?.toIntOrNull() ?: return null
         val month = found["month"]?.let { it.toIntOrNull() ?: return null }
         val hour = found["hour"]?.let { it.toIntOrNull() ?: return null } ?: 12
         val minute = found["minute"]?.let { it.toIntOrNull() ?: return null } ?: 0
-        val received = Instant.ofEpochMilli(receivedMs).atZone(ZoneId.of(zone))
+        val received = Instant.ofEpochSecond(Math.floorDiv(receivedMs, 1000L)).atOffset(TAIPEI)
         val limit = receivedMs + 24 * 3600 * 1000L
         val candidates = if (month != null) {
             listOf(received.year to month, received.year - 1 to month)
@@ -336,24 +427,44 @@ public object Raclette {
             listOf(received.year to received.monthValue, prev)
         }
         for ((y, mo) in candidates) {
-            val ms = epochMs(y, mo, day, hour, minute, 0, zone) ?: continue
-            if (ms <= limit) return ms
+            val ms = epochMs(y, mo, day, hour, minute, 0) ?: continue
+            if (ms <= limit) return ms to if ("hour" in found) "minute" else "day"
         }
         return null
     }
 
-    /** 不存在的日期回傳 null；夏令時間的空缺往後推、重疊取較早的（和 Python 的 fold=0 一樣） */
-    private fun epochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int, zone: String): Long? {
+    /** 台灣時間 → epoch ms；不存在的日期時間回傳 null */
+    public fun epochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int): Long? {
         if (year !in 1..9999) return null // Python 的 datetime 只接受 1–9999 年
         return try {
-            LocalDateTime.of(year, month, day, hour, minute, second).atZone(ZoneId.of(zone)).toEpochSecond() * 1000
+            LocalDateTime.of(year, month, day, hour, minute, second).toEpochSecond(TAIPEI) * 1000
         } catch (e: DateTimeException) {
             null
         }
     }
 
-    public fun formatTime(ms: Long, zone: String): String =
-        Instant.ofEpochSecond(Math.floorDiv(ms, 1000L)).atZone(ZoneId.of(zone)).format(ISO_TIME)
+    public fun formatTime(ms: Long): String = Instant.ofEpochSecond(Math.floorDiv(ms, 1000L)).atOffset(TAIPEI).format(ISO_TIME)
+
+    // ---------- 去重 ----------
+
+    /** 可能是同一筆交易的候選分組用：提供者、類型、幣別、金額。同一組裡再用 sameTransaction() 確認 */
+    public fun dedupKey(p: Parsed): String =
+        "${p.providerId.orEmpty()}|${p.type}|${p.currency}|${BigDecimal(p.amount).stripTrailingZeros().toPlainString()}"
+
+    /**
+     * 推播和通知信、或同一則通知收到兩次，看起來是不是同一筆交易。
+     * 同一提供者、類型、幣別、金額、退款／取消，末四碼相同或其中一邊沒有，
+     * 時間相差不超過 windowMinutes（其中一邊只有日期時，比同一天）。
+     */
+    @JvmOverloads
+    public fun sameTransaction(a: Parsed, b: Parsed, windowMinutes: Int = 30): Boolean {
+        if (dedupKey(a) != dedupKey(b) || a.reversal != b.reversal) return false
+        if (a.card4 != null && b.card4 != null && a.card4.isNotEmpty() && b.card4.isNotEmpty() && a.card4 != b.card4) return false
+        if (a.timePrecision == "day" || b.timePrecision == "day") return localDate(a.timeMs) == localDate(b.timeMs)
+        return Math.abs(a.timeMs - b.timeMs) <= windowMinutes * 60 * 1000L
+    }
+
+    private fun localDate(ms: Long) = Instant.ofEpochSecond(Math.floorDiv(ms, 1000L)).atOffset(TAIPEI).toLocalDate()
 
     // ---------- JSON 小工具 ----------
 

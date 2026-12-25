@@ -1,0 +1,114 @@
+{
+  "cases": [
+    {
+      "name": "純文字照原樣、空白合併",
+      "html": "  親愛的客戶\n  您好  ",
+      "text": "親愛的客戶 您好"
+    },
+    {
+      "name": "段落與換行",
+      "html": "<p>第一段</p><p>第二段<br>同一段的下一行</p>",
+      "text": "第一段\n\n第二段\n同一段的下一行"
+    },
+    {
+      "name": "表格每列一行",
+      "html": "<table><tr><td>交易日期</td><td>2026/10/21 12:05:33</td></tr><tr><th>交易金額</th><td>NT$ 1,350</td></tr></table>",
+      "text": "| 交易日期 | 2026/10/21 12:05:33 |\n| 交易金額 | NT$ 1,350 |"
+    },
+    {
+      "name": "空儲存格",
+      "html": "<table><tr><td></td><td>新臺幣 217元 刷卡扣款</td><td></td></tr></table>",
+      "text": "| | 新臺幣 217元 刷卡扣款 | |"
+    },
+    {
+      "name": "巢狀表格",
+      "html": "<table><tr><td><table><tr><td>哪一天消費</td><td>11月06日</td></tr></table></td></tr></table>",
+      "text": "|\n\n| 哪一天消費 | 11月06日 |\n|"
+    },
+    {
+      "name": "沒有結尾標籤的儲存格",
+      "html": "<table><tr><td>A<td>B<tr><td>C</table>",
+      "text": "| A | B\n| C"
+    },
+    {
+      "name": "script、style、head、註解整段去掉",
+      "html": "<html><head><title>標題</title><style>p{color:red}</style></head><body><!-- 註解 <p>不要</p> --><script>var a='<p>';</script><p>內文</p></body></html>",
+      "text": "內文"
+    },
+    {
+      "name": "大小寫不同的標籤",
+      "html": "<P>一</P><DIV>二</DIV><Br/>三<SCRIPT>x</ScRiPt>四",
+      "text": "一\n\n二\n\n三四"
+    },
+    {
+      "name": "屬性裡的 > 和引號",
+      "html": "<a href=\"x>y\" title='a>b'>連結文字</a><img alt=\"圖\" src=\"a.png\">後面",
+      "text": "連結文字後面"
+    },
+    {
+      "name": "實體",
+      "html": "&lt;b&gt; &amp; &quot;引號&quot; &#39;單&#39; &#x4E2D;&#25991; &nbsp;前後&nbsp; NT&#36;5 &copy;",
+      "text": "<b> & \"引號\" '單' 中文 前後 NT$5 ©"
+    },
+    {
+      "name": "不認得的實體照原樣",
+      "html": "&foo; &amp &#xZZ; &#; &#0; &#xD800;",
+      "text": "&foo; &amp &#xZZ; &#; � �"
+    },
+    {
+      "name": "看不見的字元刪掉",
+      "html": "預覽&zwnj;&nbsp;&zwnj;&nbsp;文字​﻿",
+      "text": "預覽 文字"
+    },
+    {
+      "name": "全形空白保留",
+      "html": "王道商業銀行　敬上",
+      "text": "王道商業銀行　敬上"
+    },
+    {
+      "name": "多個空行合併成一個",
+      "html": "<div>a</div><div></div><div></div><div></div><div>b</div>",
+      "text": "a\n\nb"
+    },
+    {
+      "name": "< 後面不是字母就是文字",
+      "html": "金額 < 100、1<2、</ 3 和結尾的 <",
+      "text": "金額 < 100、1<2、</ 3 和結尾的 <"
+    },
+    {
+      "name": "像標籤但沒有 > 就到結尾",
+      "html": "金額 100 a<b 後面",
+      "text": "金額 100 a"
+    },
+    {
+      "name": "DOCTYPE 和處理指令",
+      "html": "<!DOCTYPE html><?xml version=\"1.0\"?><p>文</p>",
+      "text": "文"
+    },
+    {
+      "name": "清單",
+      "html": "<ul><li>一</li><li>二</li></ul>",
+      "text": "一\n\n二"
+    },
+    {
+      "name": "文字節點裡的換行只是空白",
+      "html": "<td>新臺幣\n   217元\n</td>",
+      "text": "| 新臺幣 217元"
+    },
+    {
+      "name": "沒有結束的標籤",
+      "html": "文字<p class=\"a",
+      "text": "文字"
+    },
+    {
+      "name": "沒有結束的 script",
+      "html": "前<script>後面全部不要",
+      "text": "前"
+    },
+    {
+      "name": "Windows 換行",
+      "html": "a\r\n<br>\r\nb",
+      "text": "a\nb"
+    }
+  ]
+}
