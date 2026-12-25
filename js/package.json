@@ -1,0 +1,46 @@
+{
+  "name": "raclette",
+  "version": "0.1.0",
+  "description": "Community rules that scrape transaction data from Taiwanese bank and payment app notifications",
+  "license": "Apache-2.0",
+  "author": "cheesege",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cheesege/raclette.git",
+    "directory": "js"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "bin": {
+    "raclette": "./dist/cli.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p . && esbuild src/index.ts --bundle --format=iife --global-name=Raclette --target=es2019 --outfile=dist/raclette.global.js && esbuild src/index.ts --bundle --format=esm --target=es2019 --outfile=dist/raclette.browser.js",
+    "test": "npm run build && node --test test/"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.130",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

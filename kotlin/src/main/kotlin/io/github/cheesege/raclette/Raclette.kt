@@ -414,10 +414,14 @@ public object Raclette {
      * 缺的年（或年、月）取「不晚於收到通知隔天」的最近一個：1 月收到 12 月 30 日的通知算去年。
      */
     public fun dateTimeFromParts(found: Map<String, String>, receivedMs: Long): Pair<Long, String>? {
-        val day = found["day"]?.toIntOrNull() ?: return null
-        val month = found["month"]?.let { it.toIntOrNull() ?: return null }
-        val hour = found["hour"]?.let { it.toIntOrNull() ?: return null } ?: 12
-        val minute = found["minute"]?.let { it.toIntOrNull() ?: return null } ?: 0
+        if ("day" !in found) return null
+        // 只接受 ASCII 數字（toIntOrNull 也接受 +、其他語系的數字）；太大的數字當成不存在的日期
+        if (listOf("day", "month", "hour", "minute").any { k -> found[k]?.let { v -> v.isEmpty() || v.any { it !in '0'..'9' } } == true }) return null
+        fun int(key: String, default: Int): Int = found[key]?.let { it.toIntOrNull() ?: Int.MAX_VALUE } ?: default
+        val day = int("day", 0)
+        val month = if ("month" in found) int("month", 0) else null
+        val hour = int("hour", 12)
+        val minute = int("minute", 0)
         val received = Instant.ofEpochSecond(Math.floorDiv(receivedMs, 1000L)).atOffset(TAIPEI)
         val limit = receivedMs + 24 * 3600 * 1000L
         val candidates = if (month != null) {

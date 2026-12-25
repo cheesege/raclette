@@ -16,3 +16,7 @@ local.properties
 
 # 打包輸出
 dist/
+
+# JavaScript
+js/node_modules/
+js/dist/

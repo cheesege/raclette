@@ -72,6 +72,7 @@ _DATE = re.compile(
 )
 _ISO_CURRENCY = re.compile(r"[A-Z]{3}", _FLAGS)
 _NUMBER = re.compile(r"([0-9]+)(\.[0-9]+)?", _FLAGS)
+_DIGITS = re.compile(r"[0-9]+", _FLAGS)
 
 
 class RuleError(ValueError):
@@ -447,12 +448,15 @@ def parse_datetime(value: str | None) -> tuple[int, str] | None:
 def datetime_from_parts(found: dict[str, str], received_ms: int) -> tuple[int, str] | None:
     """沒有年份的日期：day 必有，month、hour、minute 選填（沒有時間算中午 12 點）。
     缺的年（或年、月）取「不晚於收到通知隔天」的最近一個：1 月收到 12 月 30 日的通知算去年。"""
-    try:
-        day = int(found["day"])
-        month = int(found["month"]) if "month" in found else None
-        hour, minute = int(found.get("hour", 12)), int(found.get("minute", 0))
-    except (KeyError, ValueError):
+    if "day" not in found:
         return None
+    parts = [found.get(k) for k in ("day", "month", "hour", "minute")]
+    # 只接受 ASCII 數字（Python 的 int() 也接受全形數字、底線，其他語言不一定）
+    if any(v is not None and not _DIGITS.fullmatch(v) for v in parts):
+        return None
+    day = int(found["day"])
+    month = int(found["month"]) if "month" in found else None
+    hour, minute = int(found.get("hour", 12)), int(found.get("minute", 0))
     received = datetime.fromtimestamp(received_ms // 1000, TAIPEI)
     limit = received_ms + 24 * 3600 * 1000
     if month is not None:
