@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../schema/rules.schema.json",
+  "schema_version": 1,
+  "provider": {
+    "id": "linepay",
+    "name": "LINE Pay",
+    "name_en": "LINE Pay",
+    "country": "TW",
+    "timezone": "Asia/Taipei"
+  },
+  "rules": [
+    {
+      "id": "linepay_push",
+      "name": "LINE Pay 付款（推播，只有店家）",
+      "channel": "push",
+      "match": {
+        "package": "^jp\\.naver\\.line\\.android$",
+        "title": "^LINE錢包"
+      },
+      "patterns": [
+        {
+          "regex": "LINE Pay\\s*付款\\s*(NT\\$|TWD)?\\s*([\\d,]+(?:\\.\\d+)?)",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        },
+        {
+          "regex": "商店名稱\\s*[:：]\\s*([^\\n]+)",
+          "fields": [
+            "merchant"
+          ]
+        }
+      ],
+      "type": "expense"
+    }
+  ]
+}

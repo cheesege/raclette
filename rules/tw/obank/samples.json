@@ -1,0 +1,228 @@
+{
+  "$schema": "../../../schema/samples.schema.json",
+  "schema_version": 1,
+  "samples": [
+    {
+      "name": "王道銀行 現金回饋入帳（沒有年份，用收信時間）",
+      "message": {
+        "channel": "email",
+        "sender": "service@o-bank.com",
+        "title": "【您的帳戶有簽帳卡2026國內/外現金回饋回饋金入帳】",
+        "body": "親愛的O-Bank客戶您好! 您10月16日有2026國內/外現金回饋回饋金TWD42已入帳，您可利用本行網路/行動銀行查詢明細喔！",
+        "received": "2026-10-16T09:30:00+08:00"
+      },
+      "expected": {
+        "rule": "obank_cashback",
+        "type": "income",
+        "amount": "42",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-10-16T09:30:00+08:00",
+        "category": "income/rebate"
+      }
+    },
+    {
+      "name": "王道 簽帳卡刷卡：沒有年份的日期",
+      "message": {
+        "channel": "email",
+        "sender": "alert@o-bank.com",
+        "title": "您有O-Bank簽帳金融卡刷卡交易新臺幣210元",
+        "body": "| 【您有O-Bank簽帳金融卡刷卡交易新臺幣210元】 |\n\n| 親愛的O-Bank客戶您好! 您的簽帳金融卡(卡號末四碼1234)交易新臺幣210元於11月12日13:13完成。 王道商業銀行　敬上 * 如您電子信箱有異動時，請您即時向本行更新。 |\n",
+        "received": "2026-11-12T13:14:00+08:00"
+      },
+      "expected": {
+        "rule": "obank_debit_card",
+        "type": "expense",
+        "amount": "210",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": "1234",
+        "time": "2026-11-12T13:13:00+08:00"
+      }
+    },
+    {
+      "name": "王道 簽帳卡國外交易：約新臺幣",
+      "message": {
+        "channel": "email",
+        "sender": "alert@o-bank.com",
+        "title": "您有O-Bank簽帳金融卡國外交易新臺幣1,285元",
+        "body": "親愛的O-Bank客戶您好!\n您於11月11日16:24簽帳金融卡(卡號末四碼1234)國外交易約新臺幣1,285元(實際交易金額依商店請款日之匯率計算為準）。\n王道商業銀行　敬上\n",
+        "received": "2026-11-11T16:25:00+08:00"
+      },
+      "expected": {
+        "rule": "obank_debit_card",
+        "type": "expense",
+        "amount": "1285",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": "1234",
+        "time": "2026-11-11T16:24:00+08:00"
+      }
+    },
+    {
+      "name": "王道 刷卡扣款：有店家，去掉連加前綴",
+      "message": {
+        "channel": "email",
+        "sender": "alert@o-bank.com",
+        "title": "您的帳戶有刷卡扣款轉出交易喔!",
+        "body": "| ALL FOR YOU |\n\n| | 新臺幣 217元 刷卡扣款 | |\n\n| 哪一天消費 11月06日 |\n| |\n| | 刷哪一張卡 末四碼1234 |\n| |\n| 在哪刷卡 連加＊麥當勞 |\n\n| | | 如遇刷卡與扣款金額不同，請核對刷卡簽單。 | |\n",
+        "received": "2026-11-09T08:00:00+08:00"
+      },
+      "expected": {
+        "rule": "obank_card_settle",
+        "type": "expense",
+        "amount": "217",
+        "currency": "TWD",
+        "merchant": "麥當勞",
+        "card4": "1234",
+        "time": "2026-11-06T12:00:00+08:00"
+      }
+    },
+    {
+      "name": "王道 刷卡扣款：純文字（每行一個欄位）、跨年",
+      "message": {
+        "channel": "email",
+        "sender": "alert@o-bank.com",
+        "title": "您的帳戶有刷卡扣款轉出交易喔!",
+        "body": "ALL FOR YOU\n新臺幣 1,088元\n刷卡扣款\n哪一天消費\n12月30日\n刷哪一張卡\n末四碼1234\n在哪刷卡\n範例健身－中山店\n如遇刷卡與扣款金額不同，請核對刷卡簽單。\n",
+        "received": "2027-01-02T08:00:00+08:00"
+      },
+      "expected": {
+        "rule": "obank_card_settle",
+        "type": "expense",
+        "amount": "1088",
+        "currency": "TWD",
+        "merchant": "範例健身－中山店",
+        "card4": "1234",
+        "time": "2026-12-30T12:00:00+08:00"
+      }
+    },
+    {
+      "name": "王道 帳戶轉出：只有幾日幾時幾分",
+      "message": {
+        "channel": "email",
+        "sender": "alert@o-bank.com",
+        "title": "您的帳戶有轉出交易喔!",
+        "body": "| ALL FOR YOU |\n\n| | TWD 145元 轉出交易 | |\n\n| 哪一天轉出 10日 |\n| |\n| | 什麼時間轉 16時47分 |\n| |\n| 從您的帳戶轉出囉~ |\n",
+        "received": "2026-11-10T16:48:00+08:00"
+      },
+      "expected": {
+        "rule": "obank_transfer_out",
+        "type": "expense",
+        "amount": "145",
+        "currency": "TWD",
+        "merchant": "帳戶轉出",
+        "card4": null,
+        "time": "2026-11-10T16:47:00+08:00"
+      }
+    },
+    {
+      "name": "王道 帳戶轉出：月底轉、隔月 1 日才收到信",
+      "message": {
+        "channel": "email",
+        "sender": "alert@o-bank.com",
+        "title": "您的帳戶有轉出交易喔!",
+        "body": "TWD 3,000元 轉出交易\n哪一天轉出 31日\n什麼時間轉 23時58分\n",
+        "received": "2026-11-01T00:03:00+08:00"
+      },
+      "expected": {
+        "rule": "obank_transfer_out",
+        "type": "expense",
+        "amount": "3000",
+        "currency": "TWD",
+        "merchant": "帳戶轉出",
+        "card4": null,
+        "time": "2026-10-31T23:58:00+08:00"
+      }
+    },
+    {
+      "name": "王道推播：簽帳卡刷卡",
+      "message": {
+        "channel": "push",
+        "sender": "com.obank.tw.eb",
+        "title": "王道銀行 O-Bank",
+        "body": "您有O-Bank簽帳金融卡刷卡交易新臺幣210元",
+        "received": "2026-11-12T13:14:05+08:00"
+      },
+      "expected": {
+        "rule": "obank_push_debit",
+        "type": "expense",
+        "amount": "210",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-11-12T13:14:05+08:00"
+      }
+    },
+    {
+      "name": "王道推播：跨行提款記成轉帳",
+      "message": {
+        "channel": "push",
+        "sender": "com.obank.tw.eb",
+        "title": "王道銀行 O-Bank",
+        "body": "您的O-Bank存款帳戶有跨行提款交易TWD3000元喔!",
+        "received": "2026-11-13T14:34:15+08:00"
+      },
+      "expected": {
+        "rule": "obank_push_withdraw",
+        "type": "transfer",
+        "amount": "3000",
+        "currency": "TWD",
+        "merchant": "提款",
+        "card4": null,
+        "time": "2026-11-13T14:34:15+08:00"
+      }
+    },
+    {
+      "name": "王道推播：帳戶轉出",
+      "message": {
+        "channel": "push",
+        "sender": "com.obank.tw.eb",
+        "title": "王道銀行 O-Bank",
+        "body": "您的O-Bank存款帳戶有轉出交易TWD160元喔!",
+        "received": "2026-11-19T18:05:20+08:00"
+      },
+      "expected": {
+        "rule": "obank_push_transfer_out",
+        "type": "expense",
+        "amount": "160",
+        "currency": "TWD",
+        "merchant": "帳戶轉出",
+        "card4": null,
+        "time": "2026-11-19T18:05:20+08:00"
+      }
+    },
+    {
+      "name": "王道推播：簽帳卡國外交易",
+      "message": {
+        "channel": "push",
+        "sender": "com.obank.tw.eb",
+        "title": "王道銀行 O-Bank",
+        "body": "您有O-Bank簽帳金融卡國外交易新臺幣82元",
+        "received": "2026-11-15T18:27:10+08:00"
+      },
+      "expected": {
+        "rule": "obank_push_debit",
+        "type": "expense",
+        "amount": "82",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-11-15T18:27:10+08:00"
+      }
+    },
+    {
+      "name": "王道推播：活動訊息不記帳",
+      "notes": "虛構的內容，只用來確認一般推播不會被誤判",
+      "message": {
+        "channel": "push",
+        "sender": "com.obank.tw.eb",
+        "title": "王道銀行 O-Bank",
+        "body": "會員限定活動開跑，登入 App 即可參加抽獎！",
+        "received": "2026-11-20T10:00:00+08:00"
+      },
+      "expected": null
+    }
+  ]
+}

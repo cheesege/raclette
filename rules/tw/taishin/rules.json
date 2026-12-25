@@ -1,0 +1,118 @@
+{
+  "$schema": "../../../schema/rules.schema.json",
+  "schema_version": 1,
+  "provider": {
+    "id": "taishin",
+    "name": "台新銀行",
+    "name_en": "Taishin International Bank",
+    "country": "TW",
+    "timezone": "Asia/Taipei"
+  },
+  "rules": [
+    {
+      "id": "taishin_account_link",
+      "name": "台新 Account Link 扣款（全支付等）",
+      "channel": "email",
+      "match": {
+        "from": "taishinbank\\.com\\.tw",
+        "subject": "Account Link.*扣款成功"
+      },
+      "gmail_query": "from:taishinbank.com.tw subject:\"Account Link\"",
+      "patterns": [
+        {
+          "regex": "交易日期[|\\s：:]*(\\d{4}/\\d{1,2}/\\d{1,2}\\s+\\d{1,2}:\\d{2}(?::\\d{2})?)",
+          "fields": [
+            "datetime"
+          ]
+        },
+        {
+          "regex": "合作機構(?!會員)[|\\s：:]*([^|\\n\\s：:][^|\\n]*)",
+          "fields": [
+            "merchant"
+          ]
+        },
+        {
+          "regex": "實體帳號[|\\s：:]*[\\d*]*?(\\d{4})\\s*(?:\\||\\n)",
+          "fields": [
+            "card4"
+          ]
+        },
+        {
+          "regex": "交易金額[|\\s：:]*(?:(NT\\$|TWD|USD)\\s*)?([\\d,]+(?:\\.\\d+)?)",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        }
+      ],
+      "type": "expense"
+    },
+    {
+      "id": "taishin_push_debit",
+      "name": "台新銀行 簽帳卡刷卡（推播）",
+      "channel": "push",
+      "match": {
+        "package": "^tw\\.com\\.taishinbank\\.mobile$"
+      },
+      "patterns": [
+        {
+          "regex": "簽帳金融卡\\s*[(（]\\s*末四碼\\s*(\\d{4})\\s*[)）]",
+          "fields": [
+            "card4"
+          ]
+        },
+        {
+          "regex": "於\\s*(\\d{1,2})/(\\d{1,2})\\s*[-\\s]\\s*(\\d{1,2}):(\\d{2})",
+          "fields": [
+            "month",
+            "day",
+            "hour",
+            "minute"
+          ]
+        },
+        {
+          "regex": "刷卡消費約?\\s*(新臺幣|新台幣|TWD|NT\\$)\\s*([\\d,]+(?:\\.\\d+)?)\\s*元",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        }
+      ],
+      "type": "expense"
+    },
+    {
+      "id": "taishin_push_transfer_out",
+      "name": "台新銀行 帳戶轉出（推播）",
+      "channel": "push",
+      "match": {
+        "package": "^tw\\.com\\.taishinbank\\.mobile$"
+      },
+      "patterns": [
+        {
+          "regex": "帳戶末[四五]碼\\s*\\d?(\\d{4})\\b",
+          "fields": [
+            "card4"
+          ]
+        },
+        {
+          "regex": "於\\s*(\\d{1,2})/(\\d{1,2})\\s*[-\\s]\\s*(\\d{1,2}):(\\d{2})",
+          "fields": [
+            "month",
+            "day",
+            "hour",
+            "minute"
+          ]
+        },
+        {
+          "regex": "轉出\\s*(新臺幣|新台幣|TWD|NT\\$)\\s*([\\d,]+(?:\\.\\d+)?)\\s*元",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        }
+      ],
+      "type": "expense",
+      "merchant": "帳戶轉出"
+    }
+  ]
+}

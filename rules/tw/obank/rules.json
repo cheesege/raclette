@@ -1,0 +1,199 @@
+{
+  "$schema": "../../../schema/rules.schema.json",
+  "schema_version": 1,
+  "provider": {
+    "id": "obank",
+    "name": "王道銀行",
+    "name_en": "O-Bank",
+    "country": "TW",
+    "timezone": "Asia/Taipei"
+  },
+  "rules": [
+    {
+      "id": "obank_debit_card",
+      "name": "王道銀行 簽帳卡刷卡（國內、國外）",
+      "channel": "email",
+      "match": {
+        "from": "o-bank\\.com",
+        "subject": "O-Bank簽帳金融卡(刷卡|國外)交易"
+      },
+      "gmail_query": "from:o-bank.com subject:簽帳金融卡 subject:交易",
+      "patterns": [
+        {
+          "regex": "卡號末四碼\\s*(\\d{4})",
+          "fields": [
+            "card4"
+          ]
+        },
+        {
+          "regex": "交易約?\\s*(新臺幣|新台幣|TWD|NT\\$)\\s*([\\d,]+(?:\\.\\d+)?)\\s*元",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        },
+        {
+          "regex": "(\\d{1,2})月(\\d{1,2})日\\s*(\\d{1,2})[:：](\\d{2})",
+          "fields": [
+            "month",
+            "day",
+            "hour",
+            "minute"
+          ]
+        }
+      ],
+      "type": "expense"
+    },
+    {
+      "id": "obank_card_settle",
+      "name": "王道銀行 簽帳卡扣款（有店家名稱）",
+      "channel": "email",
+      "match": {
+        "from": "o-bank\\.com",
+        "subject": "刷卡扣款轉出交易"
+      },
+      "gmail_query": "from:o-bank.com subject:刷卡扣款",
+      "patterns": [
+        {
+          "regex": "(新臺幣|新台幣|TWD|NT\\$)\\s*([\\d,]+(?:\\.\\d+)?)\\s*元[|\\s：:]*刷卡扣款",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        },
+        {
+          "regex": "哪一天消費[|\\s：:]*(\\d{1,2})月(\\d{1,2})日",
+          "fields": [
+            "month",
+            "day"
+          ]
+        },
+        {
+          "regex": "刷哪一張卡[|\\s：:]*末四碼\\s*(\\d{4})",
+          "fields": [
+            "card4"
+          ]
+        },
+        {
+          "regex": "在哪刷卡[|\\s：:]*(?:連加[＊*－-])*([^|\\n\\s：:][^|\\n]*)",
+          "fields": [
+            "merchant"
+          ]
+        }
+      ],
+      "type": "expense"
+    },
+    {
+      "id": "obank_transfer_out",
+      "name": "王道銀行 帳戶轉出",
+      "channel": "email",
+      "match": {
+        "from": "o-bank\\.com",
+        "subject": "您的帳戶有轉出交易"
+      },
+      "gmail_query": "from:o-bank.com subject:轉出交易",
+      "patterns": [
+        {
+          "regex": "(新臺幣|新台幣|TWD|NT\\$)\\s*([\\d,]+(?:\\.\\d+)?)\\s*元[|\\s：:]*轉出交易",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        },
+        {
+          "regex": "哪一天轉出[|\\s：:]*(?:(\\d{1,2})月)?(\\d{1,2})日",
+          "fields": [
+            "month",
+            "day"
+          ]
+        },
+        {
+          "regex": "什麼時間轉[|\\s：:]*(\\d{1,2})時(\\d{1,2})分",
+          "fields": [
+            "hour",
+            "minute"
+          ]
+        }
+      ],
+      "type": "expense",
+      "merchant": "帳戶轉出"
+    },
+    {
+      "id": "obank_cashback",
+      "name": "王道銀行 簽帳卡現金回饋入帳",
+      "channel": "email",
+      "match": {
+        "from": "o-bank\\.com",
+        "subject": "現金回饋.*入帳"
+      },
+      "gmail_query": "from:o-bank.com subject:現金回饋",
+      "patterns": [
+        {
+          "regex": "現金回饋回饋金\\s*(?:(TWD|NT\\$)\\s*)?([\\d,]+(?:\\.\\d+)?)\\s*已入帳",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        }
+      ],
+      "type": "income",
+      "category": "income/rebate"
+    },
+    {
+      "id": "obank_push_debit",
+      "name": "王道銀行 簽帳卡刷卡（推播）",
+      "channel": "push",
+      "match": {
+        "package": "^com\\.obank\\.tw\\.eb$"
+      },
+      "patterns": [
+        {
+          "regex": "簽帳金融卡(?:刷卡|國外)交易約?\\s*(新臺幣|新台幣|TWD|NT\\$)\\s*([\\d,]+(?:\\.\\d+)?)\\s*元",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        }
+      ],
+      "type": "expense"
+    },
+    {
+      "id": "obank_push_withdraw",
+      "name": "王道銀行 提款（推播，記成轉到現金）",
+      "channel": "push",
+      "match": {
+        "package": "^com\\.obank\\.tw\\.eb$"
+      },
+      "patterns": [
+        {
+          "regex": "(?:跨行|自行)?提款交易\\s*(?:(新臺幣|新台幣|TWD|NT\\$)\\s*)?([\\d,]+(?:\\.\\d+)?)\\s*元",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        }
+      ],
+      "type": "transfer",
+      "merchant": "提款"
+    },
+    {
+      "id": "obank_push_transfer_out",
+      "name": "王道銀行 帳戶轉出（推播）",
+      "channel": "push",
+      "match": {
+        "package": "^com\\.obank\\.tw\\.eb$"
+      },
+      "patterns": [
+        {
+          "regex": "轉出交易\\s*(?:(新臺幣|新台幣|TWD|NT\\$)\\s*)?([\\d,]+(?:\\.\\d+)?)\\s*元",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        }
+      ],
+      "type": "expense",
+      "merchant": "帳戶轉出"
+    }
+  ]
+}

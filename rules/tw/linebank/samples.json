@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../schema/samples.schema.json",
+  "schema_version": 1,
+  "samples": [
+    {
+      "name": "LINE Bank 推播：存入（股利），帳號後四碼",
+      "message": {
+        "channel": "push",
+        "sender": "com.linebank.tw",
+        "title": "帳戶存入",
+        "body": "存入$24, 0000FUND。帳戶 : 證券交割帳戶(12345)。",
+        "received": "2026-11-11T09:02:53+08:00"
+      },
+      "expected": {
+        "rule": "linebank_push_deposit",
+        "type": "income",
+        "amount": "24",
+        "currency": "TWD",
+        "merchant": "0000FUND",
+        "card4": "2345",
+        "time": "2026-11-11T09:02:53+08:00"
+      }
+    },
+    {
+      "name": "LINE 轉發的 LINE Bank 通知不記（LINE Bank App 自己的推播才記）",
+      "message": {
+        "channel": "push",
+        "sender": "jp.naver.line.android",
+        "title": "LINE Bank通知",
+        "body": "存入(證券交割帳戶)\n$24, 0000FUND。",
+        "received": "2026-11-11T09:02:50+08:00"
+      },
+      "expected": null
+    }
+  ]
+}

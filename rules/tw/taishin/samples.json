@@ -1,0 +1,93 @@
+{
+  "$schema": "../../../schema/samples.schema.json",
+  "schema_version": 1,
+  "samples": [
+    {
+      "name": "台新 Account Link：全支付扣款（信件轉文字後的表格）",
+      "message": {
+        "channel": "email",
+        "sender": "aclink@taishinbank.com.tw",
+        "title": "Account Link交易扣款成功",
+        "body": "| 親愛的台新貴賓您好，在此通知您： |\n| 明細資料 |\n| 交易日期 | 2026/10/21 12:05:33 |\n| 合作機構 | 全支付 |\n| 合作機構會員帳號 | 0********0 |\n| 實體帳號 | 0000000***1234 |\n| 訂單編號 | PX0000000000000000AB |\n| 交易備註 | 扣款 |\n| 交易金額 | NT$ 1,350 |\n",
+        "received": "2026-10-21T12:06:00+08:00"
+      },
+      "expected": {
+        "rule": "taishin_account_link",
+        "type": "expense",
+        "amount": "1350",
+        "currency": "TWD",
+        "merchant": "全支付",
+        "card4": "1234",
+        "time": "2026-10-21T12:05:33+08:00"
+      }
+    },
+    {
+      "name": "台新 Account Link：純文字版（冒號分隔）",
+      "message": {
+        "channel": "email",
+        "sender": "aclink@taishinbank.com.tw",
+        "title": "【台新銀行】Account Link交易扣款成功",
+        "body": "交易日期：2026/10/22 08:01\n合作機構：街口支付\n實體帳號：0000000***5678\n交易金額：NT$ 85\n",
+        "received": "2026-10-22T08:02:00+08:00"
+      },
+      "expected": {
+        "rule": "taishin_account_link",
+        "type": "expense",
+        "amount": "85",
+        "currency": "TWD",
+        "merchant": "街口支付",
+        "card4": "5678",
+        "time": "2026-10-22T08:01:00+08:00"
+      }
+    },
+    {
+      "name": "台新的電子對帳單（加密 PDF）不記帳",
+      "message": {
+        "channel": "email",
+        "sender": "webmaster@bhurecv.taishinbank.com.tw",
+        "title": "台新銀行簽帳金融卡消費對帳單-10月份",
+        "body": "親愛的貴賓 您好，附件為您10月的台新銀行簽帳金融卡消費對帳單。",
+        "received": "2026-11-03T10:00:00+08:00"
+      },
+      "expected": null
+    },
+    {
+      "name": "台新推播：簽帳卡消費（沒有標題，日期在內文）",
+      "message": {
+        "channel": "push",
+        "sender": "tw.com.taishinbank.mobile",
+        "title": "",
+        "body": "【簽帳金融卡消費通知】您的簽帳金融卡(末四碼1234)於11/20-14:32刷卡消費約新臺幣330元，實際消費資訊以帳單為準，如有疑問請洽客服",
+        "received": "2026-11-20T14:32:57+08:00"
+      },
+      "expected": {
+        "rule": "taishin_push_debit",
+        "type": "expense",
+        "amount": "330",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": "1234",
+        "time": "2026-11-20T14:32:00+08:00"
+      }
+    },
+    {
+      "name": "台新推播：帳戶轉出（帳號末五碼取後四碼）",
+      "message": {
+        "channel": "push",
+        "sender": "tw.com.taishinbank.mobile",
+        "title": "",
+        "body": "[帳務通知] 您的帳戶末五碼 12345 於 11/19 15:57 轉出 新臺幣 200 元",
+        "received": "2026-11-19T15:57:36+08:00"
+      },
+      "expected": {
+        "rule": "taishin_push_transfer_out",
+        "type": "expense",
+        "amount": "200",
+        "currency": "TWD",
+        "merchant": "帳戶轉出",
+        "card4": "2345",
+        "time": "2026-11-19T15:57:00+08:00"
+      }
+    }
+  ]
+}

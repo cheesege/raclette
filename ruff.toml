@@ -1,0 +1,10 @@
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]
+# 中文字寬度和 ruff 算的不一樣，行寬交給 ruff format
+ignore = ["E501"]
+
+[lint.isort]
+known-first-party = ["raclette", "validate", "scan_pii", "redos_check", "bundle", "cross_check"]

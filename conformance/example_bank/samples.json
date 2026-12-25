@@ -1,0 +1,392 @@
+{
+  "$schema": "../../schema/samples.schema.json",
+  "schema_version": 1,
+  "samples": [
+    {
+      "name": "完整的刷卡通知信",
+      "message": {
+        "channel": "email",
+        "sender": "notice@sample-bank.example",
+        "title": "【範例銀行】信用卡消費通知",
+        "body": "親愛的客戶您好：\n卡號末四碼：1234\n消費時間：2026/11/03 19:42\n消費金額：NT$ 1,280\n特約商店：範例火鍋 台北店\n",
+        "received": "2026-11-03T19:45:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_email",
+        "type": "expense",
+        "amount": "1280",
+        "currency": "TWD",
+        "merchant": "範例火鍋 台北店",
+        "card4": "1234",
+        "time": "2026-11-03T19:42:00+08:00",
+        "time_source": "message"
+      }
+    },
+    {
+      "name": "外幣、沒有商店、民國年、沒有時間算中午",
+      "message": {
+        "channel": "email",
+        "sender": "notice@sample-bank.example",
+        "title": "信用卡消費通知",
+        "body": "卡號末四碼：5678\n消費時間：115-10-31\n消費金額：USD 12.99\n",
+        "received": "2026-11-01T08:00:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_email",
+        "type": "expense",
+        "amount": "12.99",
+        "currency": "USD",
+        "merchant": "",
+        "card4": "5678",
+        "time": "2026-10-31T12:00:00+08:00"
+      }
+    },
+    {
+      "name": "年月日寫法、有秒、日圓",
+      "message": {
+        "channel": "email",
+        "sender": "notice@sample-bank.example",
+        "title": "信用卡消費通知",
+        "body": "消費時間：2026年11月3日 08:05:09\n消費金額：JPY 1,500\n",
+        "received": "2026-11-03T09:00:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_email",
+        "type": "expense",
+        "amount": "1500",
+        "currency": "JPY",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-11-03T08:05:09+08:00"
+      }
+    },
+    {
+      "name": "不認得的三碼幣別照用、認不得的日期退回收到時間",
+      "message": {
+        "channel": "email",
+        "sender": "notice@sample-bank.example",
+        "title": "信用卡消費通知",
+        "body": "消費時間：不明\n消費金額：EUR 20.50\n",
+        "received": "2026-11-03T09:00:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_email",
+        "type": "expense",
+        "amount": "20.50",
+        "currency": "EUR",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-11-03T09:00:00+08:00",
+        "time_source": "received"
+      }
+    },
+    {
+      "name": "同一個欄位以 pattern 的順序為準，不是文字裡的順序",
+      "message": {
+        "channel": "email",
+        "sender": "notice@sample-bank.example",
+        "title": "信用卡消費通知",
+        "body": "商店名稱：後面的 pattern\n特約商店：前面的 pattern\n消費金額：NT$ 10\n",
+        "received": "2026-11-03T09:00:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_email",
+        "type": "expense",
+        "amount": "10",
+        "currency": "TWD",
+        "merchant": "前面的 pattern",
+        "card4": null,
+        "time": "2026-11-03T09:00:00+08:00"
+      }
+    },
+    {
+      "name": "寄件者不分大小寫",
+      "message": {
+        "channel": "email",
+        "sender": "NOTICE@SAMPLE-BANK.EXAMPLE",
+        "title": "信用卡消費通知",
+        "body": "消費金額：NT$ 99\n",
+        "received": "2026-11-03T09:00:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_email",
+        "type": "expense",
+        "amount": "99",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-11-03T09:00:00+08:00"
+      }
+    },
+    {
+      "name": "退款：前面的規則命中，有建議分類和預設店家",
+      "message": {
+        "channel": "email",
+        "sender": "notice@sample-bank.example",
+        "title": "信用卡消費通知",
+        "body": "卡號末四碼：1234\n退款金額：300\n",
+        "received": "2026-11-03T09:00:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_refund",
+        "type": "income",
+        "amount": "300",
+        "currency": "TWD",
+        "merchant": "退款",
+        "card4": "1234",
+        "time": "2026-11-03T09:00:00+08:00",
+        "category": "income/refund",
+        "time_source": "received"
+      }
+    },
+    {
+      "name": "金額是 0 的規則不算命中，換下一條",
+      "message": {
+        "channel": "email",
+        "sender": "notice@sample-bank.example",
+        "title": "信用卡消費通知",
+        "body": "退款金額：0\n消費金額：NT$ 50\n",
+        "received": "2026-11-03T09:00:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_email",
+        "type": "expense",
+        "amount": "50",
+        "currency": "TWD",
+        "merchant": "",
+        "card4": null,
+        "time": "2026-11-03T09:00:00+08:00"
+      }
+    },
+    {
+      "name": "推播沒有時間就用收到的時間",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.pay",
+        "title": "付款成功",
+        "body": "您已於全家便利商店付款 $65",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "expected": {
+        "rule": "example_pay_push",
+        "type": "expense",
+        "amount": "65",
+        "currency": "TWD",
+        "merchant": "全家便利商店",
+        "card4": null,
+        "time": "2026-11-04T08:10:00+08:00",
+        "time_source": "received"
+      }
+    },
+    {
+      "name": "擷取到的值去掉兩端空白（含全形空白）",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.pay",
+        "title": "付款成功",
+        "body": "您已於　範例商店🧀　付款 $1,065",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "expected": {
+        "rule": "example_pay_push",
+        "type": "expense",
+        "amount": "1065",
+        "currency": "TWD",
+        "merchant": "範例商店🧀",
+        "card4": null,
+        "time": "2026-11-04T08:10:00+08:00"
+      }
+    },
+    {
+      "name": "標題要分大小寫、要對得上",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.pay",
+        "title": "付款失敗",
+        "body": "您已於全家便利商店付款 $65",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "expected": null
+    },
+    {
+      "name": "通道不同不算",
+      "message": {
+        "channel": "push",
+        "sender": "notice@sample-bank.example",
+        "title": "信用卡消費通知",
+        "body": "消費金額：NT$ 999",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "expected": null
+    },
+    {
+      "name": "寄件者對不上",
+      "message": {
+        "channel": "email",
+        "sender": "phishing@example.com",
+        "title": "信用卡消費通知",
+        "body": "消費金額：NT$ 999",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "expected": null
+    },
+    {
+      "name": "對得上但沒有金額（例如 OTP 驗證碼）",
+      "message": {
+        "channel": "email",
+        "sender": "otp@sample-bank.example",
+        "title": "信用卡消費通知 驗證碼",
+        "body": "您的驗證碼為 000000",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "expected": null
+    },
+    {
+      "name": "全形數字不算 \\d",
+      "message": {
+        "channel": "email",
+        "sender": "notice@sample-bank.example",
+        "title": "信用卡消費通知",
+        "body": "消費金額：NT$ １２０",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "expected": null
+    },
+    {
+      "name": "月日時分：1 月收到 12 月 31 日的通知算去年",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "",
+        "body": "12月31日 23時59分 轉出 500元",
+        "received": "2027-01-01T00:10:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_push_transfer",
+        "type": "transfer",
+        "amount": "500",
+        "currency": "TWD",
+        "merchant": "帳戶轉出",
+        "card4": null,
+        "time": "2026-12-31T23:59:00+08:00",
+        "time_source": "message"
+      }
+    },
+    {
+      "name": "只有日：月底轉、隔月 1 日才收到",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "",
+        "body": "30日 23時58分 轉出 3,000元",
+        "received": "2026-12-01T00:03:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_push_transfer",
+        "type": "transfer",
+        "amount": "3000",
+        "currency": "TWD",
+        "merchant": "帳戶轉出",
+        "card4": null,
+        "time": "2026-11-30T23:58:00+08:00"
+      }
+    },
+    {
+      "name": "只有日：上個月沒有 31 日就退回收到時間",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "",
+        "body": "31日 23時58分 轉出 3,000元",
+        "received": "2026-12-01T00:03:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_push_transfer",
+        "type": "transfer",
+        "amount": "3000",
+        "currency": "TWD",
+        "merchant": "帳戶轉出",
+        "card4": null,
+        "time": "2026-12-01T00:03:00+08:00",
+        "time_source": "received"
+      }
+    },
+    {
+      "name": "日期可以晚收到時間最多一天（時差、時鐘不準）",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "",
+        "body": "11日 00時05分 轉出 100元",
+        "received": "2026-11-10T23:50:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_push_transfer",
+        "type": "transfer",
+        "amount": "100",
+        "currency": "TWD",
+        "merchant": "帳戶轉出",
+        "card4": null,
+        "time": "2026-11-11T00:05:00+08:00"
+      }
+    },
+    {
+      "name": "超過一天就算上個月",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "",
+        "body": "12日 08時00分 轉出 100元",
+        "received": "2026-11-10T23:50:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_push_transfer",
+        "type": "transfer",
+        "amount": "100",
+        "currency": "TWD",
+        "merchant": "帳戶轉出",
+        "card4": null,
+        "time": "2026-10-12T08:00:00+08:00"
+      }
+    },
+    {
+      "name": "只有日期沒有時間算中午 12 點",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "",
+        "body": "11月9日 轉出 100元",
+        "received": "2026-11-10T08:00:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_push_transfer",
+        "type": "transfer",
+        "amount": "100",
+        "currency": "TWD",
+        "merchant": "帳戶轉出",
+        "card4": null,
+        "time": "2026-11-09T12:00:00+08:00"
+      }
+    },
+    {
+      "name": "不存在的時間（25 時）退回收到時間",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "",
+        "body": "9日 25時00分 轉出 100元",
+        "received": "2026-11-10T08:00:00+08:00"
+      },
+      "expected": {
+        "rule": "example_bank_push_transfer",
+        "type": "transfer",
+        "amount": "100",
+        "currency": "TWD",
+        "merchant": "帳戶轉出",
+        "card4": null,
+        "time": "2026-11-10T08:00:00+08:00",
+        "time_source": "received"
+      }
+    }
+  ]
+}

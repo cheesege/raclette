@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+python/dist/
+
+# Kotlin / Gradle
+.gradle/
+kotlin/build/
+.kotlin/
+.idea/
+*.iml
+local.properties
+
+# 打包輸出
+dist/

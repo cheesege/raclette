@@ -1,0 +1,28 @@
+[project]
+name = "raclette"
+version = "0.1.0"
+description = "Community rules that scrape transaction data from bank and payment app notifications (Taiwan first)"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "cheesege" }]
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Natural Language :: Chinese (Traditional)",
+    "Topic :: Office/Business :: Financial :: Accounting",
+]
+
+[project.urls]
+Homepage = "https://github.com/cheesege/raclette"
+
+[dependency-groups]
+dev = ["pytest>=8", "jsonschema>=4.23", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

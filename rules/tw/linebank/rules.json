@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../schema/rules.schema.json",
+  "schema_version": 1,
+  "provider": {
+    "id": "linebank",
+    "name": "LINE Bank",
+    "name_en": "LINE Bank Taiwan",
+    "country": "TW",
+    "timezone": "Asia/Taipei"
+  },
+  "rules": [
+    {
+      "id": "linebank_push_deposit",
+      "name": "LINE Bank 帳戶存入（推播）",
+      "channel": "push",
+      "match": {
+        "package": "^com\\.linebank\\.tw$",
+        "title": "帳戶存入"
+      },
+      "patterns": [
+        {
+          "regex": "存入\\s*(NT\\$|\\$)\\s*([\\d,]+(?:\\.\\d+)?)",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        },
+        {
+          "regex": "存入\\s*\\$[\\d,.]+\\s*[,，]\\s*([^。\\n\\s][^。\\n]*)",
+          "fields": [
+            "merchant"
+          ]
+        },
+        {
+          "regex": "帳戶\\s*[:：][^(（\\n]*[(（]\\d*?(\\d{4})[)）]",
+          "fields": [
+            "card4"
+          ]
+        }
+      ],
+      "type": "income"
+    }
+  ]
+}

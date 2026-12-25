@@ -1,0 +1,135 @@
+{
+  "$schema": "../../schema/rules.schema.json",
+  "schema_version": 1,
+  "provider": {
+    "id": "example",
+    "name": "範例銀行（虛構）",
+    "name_en": "Example Bank (fictional)",
+    "country": "TW",
+    "timezone": "Asia/Taipei"
+  },
+  "rules": [
+    {
+      "id": "example_bank_refund",
+      "name": "範例銀行 退款通知信（排在消費通知前面：退款金額抓不到或是 0 就換下一條）",
+      "channel": "email",
+      "match": {
+        "from": "@sample-bank\\.example$",
+        "subject": "信用卡消費通知"
+      },
+      "patterns": [
+        {
+          "regex": "退款金額[:：]\\s*([\\d,]+)",
+          "fields": [
+            "amount"
+          ]
+        },
+        {
+          "regex": "卡號末四碼[:：]\\s*(\\d{4})",
+          "fields": [
+            "card4"
+          ]
+        }
+      ],
+      "type": "income",
+      "category": "income/refund",
+      "merchant": "退款"
+    },
+    {
+      "id": "example_bank_email",
+      "name": "範例銀行 刷卡通知信",
+      "channel": "email",
+      "match": {
+        "from": "@sample-bank\\.example$",
+        "subject": "信用卡消費通知"
+      },
+      "gmail_query": "from:sample-bank.example subject:信用卡消費通知",
+      "patterns": [
+        {
+          "regex": "卡號末四碼[:：]\\s*(\\d{4})",
+          "fields": [
+            "card4"
+          ]
+        },
+        {
+          "regex": "消費時間[:：]\\s*([^\\n]+)",
+          "fields": [
+            "datetime"
+          ]
+        },
+        {
+          "regex": "消費金額[:：]\\s*(NT\\$|USD|JPY|[A-Z]{3})?\\s*([\\d,]+(?:\\.\\d+)?)",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        },
+        {
+          "regex": "特約商店[:：]\\s*([^\\n]+)",
+          "fields": [
+            "merchant"
+          ]
+        },
+        {
+          "regex": "商店名稱[:：]\\s*([^\\n]+)",
+          "fields": [
+            "merchant"
+          ]
+        }
+      ],
+      "type": "expense"
+    },
+    {
+      "id": "example_pay_push",
+      "name": "範例支付 付款推播",
+      "channel": "push",
+      "match": {
+        "package": "^com\\.example\\.pay$",
+        "title": "付款成功"
+      },
+      "patterns": [
+        {
+          "regex": "於(.+?)付款\\s*\\$([\\d,]+)",
+          "fields": [
+            "merchant",
+            "amount"
+          ]
+        }
+      ],
+      "type": "expense"
+    },
+    {
+      "id": "example_bank_push_transfer",
+      "name": "範例銀行 轉出推播（日期只有月日或只有日）",
+      "channel": "push",
+      "match": {
+        "package": "^com\\.example\\.bank$"
+      },
+      "patterns": [
+        {
+          "regex": "轉出\\s*([\\d,]+)\\s*元",
+          "fields": [
+            "amount"
+          ]
+        },
+        {
+          "regex": "(?:(\\d{1,2})月)?(\\d{1,2})日",
+          "fields": [
+            "month",
+            "day"
+          ]
+        },
+        {
+          "regex": "(\\d{1,2})時(\\d{1,2})分",
+          "fields": [
+            "hour",
+            "minute"
+          ]
+        }
+      ],
+      "type": "transfer",
+      "currency": "TWD",
+      "merchant": "帳戶轉出"
+    }
+  ]
+}

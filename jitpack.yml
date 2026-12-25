@@ -1,0 +1,5 @@
+# JitPack：com.github.cheesege:raclette:<tag>
+jdk:
+  - openjdk21
+install:
+  - cd kotlin && ./gradlew publishToMavenLocal -x test
