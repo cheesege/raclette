@@ -23,3 +23,5 @@ js/dist/
 
 # 發布時才打包進套件
 python/src/raclette/raclette-rules.json
+_site/
+.claude/
