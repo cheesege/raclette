@@ -5,24 +5,73 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
       - name: 檢查 tag 和 VERSION 一樣
         run: test "v$(cat VERSION)" = "${GITHUB_REF_NAME}"
       - run: uv sync --project python
       - run: uv run --project python python tools/scan_pii.py
       - run: uv run --project python python tools/validate.py
       - run: uv run --project python pytest python/tests tools/tests
-      - run: uv run --project python python tools/bundle.py dist/raclette-rules.json
+      - name: 打包規則（也放進 Python 套件）
+        run: |
+          uv run --project python python tools/bundle.py dist/raclette-rules.json
+          cp dist/raclette-rules.json python/src/raclette/raclette-rules.json
+      - name: 建置 JavaScript
+        working-directory: js
+        run: npm ci && npm test && cp dist/raclette.browser.js dist/raclette.global.js ../dist/
+      - name: 建置 Python 套件
+        run: |
+          uv build python --out-dir dist/python
+          unzip -l dist/python/*.whl | grep -q raclette/raclette-rules.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+
+  github-release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
       - name: 建立 release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/raclette-rules.json --title "${GITHUB_REF_NAME}" --generate-notes
+        run: >-
+          gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}"
+          --title "${GITHUB_REF_NAME}" --generate-notes
+          dist/raclette-rules.json dist/raclette.browser.js dist/raclette.global.js dist/python/*
+
+  # 需要先在 PyPI 設定 Trusted Publisher：專案 raclette、repo cheesege/raclette、workflow release.yml、environment pypi
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/raclette
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/python

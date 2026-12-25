@@ -144,10 +144,17 @@ def check_version(report: Report) -> None:
         "python/src/raclette/__init__.py": re.search(
             r'__version__ = "(.+)"', (REPO / "python/src/raclette/__init__.py").read_text()
         ),
+        "js/package.json": re.search(r'"version": "(.+?)"', (REPO / "js/package.json").read_text()),
+        "js/src/index.ts": re.search(r'VERSION = "(.+)"', (REPO / "js/src/index.ts").read_text()),
     }
     for where, m in found.items():
         if not m or m.group(1) != version:
             report.error(where, f"版本要和 VERSION（{version}）一樣")
+    # 套件要附授權條款（PyPI、npm 不會跟著 symlink），內容必須和根目錄的一樣
+    for sub in ("python", "js"):
+        for name in ("LICENSE", "NOTICE"):
+            if (REPO / sub / name).read_bytes() != (REPO / name).read_bytes():
+                report.error(f"{sub}/{name}", f"要和根目錄的 {name} 一樣")
 
 
 def check_root(root: Path, report: Report, provider_dirs: bool) -> None:

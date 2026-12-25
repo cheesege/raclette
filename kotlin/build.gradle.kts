@@ -8,7 +8,7 @@ plugins {
 
 // JitPack 建置時會給 GROUP（com.github.cheesege）和 VERSION（tag）
 group = System.getenv("GROUP") ?: "io.github.cheesege"
-version = rootDir.resolve("../VERSION").readText().trim()
+version = System.getenv("VERSION") ?: rootDir.resolve("../VERSION").readText().trim()
 
 // 編譯成 JVM 11 bytecode，Android 也能用
 java {

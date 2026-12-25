@@ -1,1 +1,7 @@
-../NOTICE
+Raclette
+Copyright 2026 cheesege and the Raclette contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It includes notification parsing rules and de-identified samples contributed
+by the Raclette community. The initial rules and parsers were extracted from
+Parmesan Ledger by the same author.
