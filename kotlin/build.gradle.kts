@@ -92,7 +92,7 @@ publishing {
             from(components["java"])
             pom {
                 name.set("Raclette")
-                description.set("Community rules that scrape transaction data from bank and payment app notifications (Taiwan first)")
+                description.set("Scrape transaction data from Taiwanese bank and payment app notifications")
                 url.set("https://github.com/cheesege/raclette")
                 licenses {
                     license {
