@@ -23,7 +23,7 @@ from raclette.engine import (
 from raclette.html import html_to_text
 from raclette.redact import redact, to_sample
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "MAX_INPUT_CHARS",

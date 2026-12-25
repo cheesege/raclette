@@ -1,8 +1,6 @@
 # Raclette 規格（schema_version 1）
 
-這份文件定義規則檔、樣本檔的格式，以及解析引擎、HTML 轉文字、遮罩的行為。Python（`python/`）、Kotlin（`kotlin/`）、JavaScript（`js/`）三個參考實作都照這份規格寫；其他語言的實作只要通過 `conformance/` 和 `rules/` 底下的所有案例，就算符合規格。
-
-Raclette 只處理**台灣**的銀行與支付 App：時間一律是台灣時間（UTC+8），預設幣別是新臺幣。
+規則檔、樣本檔的格式，以及解析、HTML 轉文字、遮罩的行為。實作只要通過 `conformance/` 和 `rules/` 的所有案例即符合規格。時間一律是台灣時間（UTC+8），預設幣別新臺幣。
 
 ## 1. 檔案
 
