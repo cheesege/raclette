@@ -57,6 +57,9 @@ jobs:
       - name: 測試（樣本、引擎、HTML、遮罩、ReDoS）
         working-directory: kotlin
         run: ./gradlew test --console=plain
+      - name: R8 混淆後仍讀得到內建規則
+        working-directory: kotlin
+        run: ./gradlew r8Check --console=plain
       - name: 輸出所有樣本的 explain
         working-directory: kotlin
         run: ./gradlew dumpSamples -Pout=samples-kotlin.json --console=plain

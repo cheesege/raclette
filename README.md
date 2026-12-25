@@ -31,7 +31,7 @@
 | 語言 | |
 | --- | --- |
 | Python 3.11+ | `pip install raclette` |
-| Kotlin／Android | JitPack：`com.github.cheesege:raclette:v0.1.1` |
+| Kotlin／Android | JitPack：`com.github.cheesege:raclette:v0.1.2` |
 | JavaScript | [Releases](https://github.com/cheesege/raclette/releases) 的 `raclette.browser.js`（ESM）、`raclette.global.js`（Apps Script） |
 
 Python 和 Kotlin 套件內附同版本的規則；JavaScript 另外下載 `raclette-rules.json`。

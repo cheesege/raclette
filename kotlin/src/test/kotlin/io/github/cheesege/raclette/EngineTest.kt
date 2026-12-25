@@ -120,6 +120,12 @@ class EngineTest {
     @Test fun bundledRulesMatchRepo() =
         assertEquals(Raclette.load(java.io.File(Samples.repo, "rules")).map { it.id }, Raclette.bundled().map { it.id })
 
+    @Test fun bundledResourceIsAbsolute() {
+        // 用絕對路徑：App 開 minify 時 Raclette 會被改名，相對路徑就找不到（見 ./gradlew r8Check）
+        assert(Raclette.BUNDLED_RESOURCE.startsWith("/"))
+        assertNotNull(ClassLoader.getSystemResource(Raclette.BUNDLED_RESOURCE.removePrefix("/")))
+    }
+
     @Test fun pushPackages() = assertEquals(listOf("^com\\.x$"), Raclette.pushPackages(Raclette.loads(doc(rule()))))
 
     private fun parsed(

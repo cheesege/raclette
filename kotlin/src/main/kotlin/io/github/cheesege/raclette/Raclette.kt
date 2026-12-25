@@ -168,9 +168,12 @@ public object Raclette {
         return rules
     }
 
+    /** 函式庫附的規則在 jar 裡的位置（絕對路徑：類別被 R8／ProGuard 改名、搬 package 也讀得到） */
+    public const val BUNDLED_RESOURCE: String = "/io/github/cheesege/raclette/raclette-rules.json"
+
     /** 函式庫附的規則（建置時打包進 jar，和函式庫同一個版本） */
     public fun bundled(): List<Rule> {
-        val stream = Raclette::class.java.getResourceAsStream("raclette-rules.json")
+        val stream = Raclette::class.java.getResourceAsStream(BUNDLED_RESOURCE)
             ?: throw RuleException("這個建置沒有附規則，請用 loads() 載入 raclette-rules.json")
         return loads(stream.bufferedReader().use { it.readText() }, "raclette-rules.json")
     }

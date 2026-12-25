@@ -85,6 +85,43 @@ tasks.register<JavaExec>("dumpSamples") {
     )
 }
 
+// R8 冒煙測試：用 R8 混淆函式庫（Raclette 類別會被改名、搬到根 package，模擬 App 開 minify），
+// 再執行 src/r8Smoke 的進入點，確認 bundled() 還讀得到規則
+val r8Smoke = sourceSets.create("r8Smoke") {
+    compileClasspath += sourceSets["main"].output + configurations["runtimeClasspath"]
+    runtimeClasspath += output + compileClasspath
+}
+val r8 = configurations.create("r8")
+dependencies { r8("com.android.tools:r8:9.6.3") }
+
+val r8SmokeJar = tasks.register<Jar>("r8SmokeJar") {
+    archiveClassifier.set("r8smoke")
+    from(r8Smoke.output)
+}
+
+val r8Shrink = tasks.register<JavaExec>("r8Shrink") {
+    val out = layout.buildDirectory.file("r8/shrunk.jar")
+    val rules = file("src/r8Smoke/rules.pro")
+    val program = files(tasks.named("jar"), r8SmokeJar, configurations["runtimeClasspath"])
+    inputs.files(program, rules)
+    outputs.file(out)
+    classpath = r8
+    mainClass.set("com.android.tools.r8.R8")
+    doFirst {
+        args(
+            listOf("--release", "--classfile", "--output", out.get().asFile.path, "--pg-conf", rules.path, "--lib", System.getProperty("java.home")) +
+                program.files.map { it.path },
+        )
+    }
+}
+
+tasks.register<JavaExec>("r8Check") {
+    description = "Run the bundled-rules smoke test against an R8-obfuscated build"
+    dependsOn(r8Shrink)
+    classpath = files(layout.buildDirectory.file("r8/shrunk.jar"))
+    mainClass.set("io.github.cheesege.raclette.smoke.SmokeMainKt")
+}
+
 publishing {
     publications {
         create<MavenPublication>("maven") {

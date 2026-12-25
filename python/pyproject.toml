@@ -1,6 +1,6 @@
 [project]
 name = "raclette"
-version = "0.1.1"
+version = "0.1.2"
 description = "Scrape transaction data from Taiwanese bank and payment app notifications"
 readme = "README.md"
 license = "Apache-2.0"
