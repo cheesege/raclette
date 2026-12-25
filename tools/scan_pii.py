@@ -15,6 +15,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 SUFFIXES = {".json", ".md", ".yml", ".yaml", ".txt"}
 SKIP_DIRS = {".git", ".venv", "build", ".gradle", "node_modules", "dist", ".pytest_cache"}
+# 遮罩工具的測試輸入：故意放了虛構的卡號、手機、身分證格式，用來確認會被換掉
+EXEMPT = {"conformance/redact.json"}
 
 # 前後不是英數字（中文字旁邊也要抓得到，所以不用 \b）
 _L = r"(?<![0-9A-Za-z])"
@@ -112,6 +114,8 @@ def main(argv: list[str]) -> int:
             rel = f.resolve().relative_to(REPO).as_posix()
         except ValueError:
             rel = str(f)
+        if rel in EXEMPT:
+            continue
         findings.extend(scan_text(f.read_text(encoding="utf-8"), rel))
     errors = [x for x in findings if x.level == "error"]
     for x in sorted(findings, key=lambda x: (x.level, x.path, x.line)):

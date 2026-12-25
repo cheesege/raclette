@@ -1,0 +1,214 @@
+{
+  "digits": "31415926535897932384626433832795028841971693993751",
+  "rules": "conformance",
+  "cases": [
+    {
+      "name": "刷卡通知信：卡號末四碼、金額、有千分位",
+      "message": {
+        "channel": "email",
+        "sender": "notice@sample-bank.example",
+        "title": "【範例銀行】信用卡消費通知",
+        "body": "親愛的客戶您好：\n卡號末四碼：8765\n消費時間：2026/11/03 19:42\n消費金額：NT$ 2,480\n特約商店：範例火鍋 台北店\n",
+        "received": "2026-11-03T19:45:00+08:00"
+      },
+      "output": {
+        "sample": {
+          "name": "（請填寫：哪一家、什麼通知、有什麼特別的地方）",
+          "observed": "2026-11",
+          "message": {
+            "channel": "email",
+            "sender": "notice@sample-bank.example",
+            "title": "【範例銀行】信用卡消費通知",
+            "body": "親愛的客戶您好：\n卡號末四碼：1234\n消費時間：2026/11/03 19:42\n消費金額：NT$ 4,141\n特約商店：範例火鍋 台北店\n",
+            "received": "2026-11-03T19:45:00+08:00"
+          },
+          "expected": {
+            "rule": "example_bank_email",
+            "type": "expense",
+            "amount": "4141",
+            "currency": "TWD",
+            "merchant": "範例火鍋 台北店",
+            "card4": "1234",
+            "time": "2026-11-03T19:42:00+08:00",
+            "instrument": "credit_card"
+          }
+        },
+        "replaced": {
+          "amount": 1,
+          "card4": 1
+        },
+        "notes": [
+          "日期、時間、店家沒有自動更動，請自己確認是否會透露個人資訊"
+        ]
+      }
+    },
+    {
+      "name": "遮罩過的帳號、訂單編號、Email、手機、身分證",
+      "message": {
+        "channel": "email",
+        "sender": "aclink@sample-bank.example",
+        "title": "扣款成功",
+        "body": "| 實體帳號 | 3141592***6543 |\n| 會員帳號 | 0********7 |\n| 訂單編號 | PX27182818284590452AB |\n聯絡 me@mail.test.invalid 或 service@sample-bank.example\n手機 0987-654-321\n證號 B287654321\n",
+        "received": "2026-10-21T12:06:00+08:00"
+      },
+      "output": {
+        "sample": {
+          "name": "（請填寫：哪一家、什麼通知、有什麼特別的地方）",
+          "observed": "2026-10",
+          "message": {
+            "channel": "email",
+            "sender": "aclink@sample-bank.example",
+            "title": "扣款成功",
+            "body": "| 實體帳號 | 0000000***1234 |\n| 會員帳號 | 0********4 |\n| 訂單編號 | PX00000000000001234AB |\n聯絡 someone@example.com 或 service@sample-bank.example\n手機 0900-000-000\n證號 A000000000\n",
+            "received": "2026-10-21T12:06:00+08:00"
+          },
+          "expected": null
+        },
+        "replaced": {
+          "account": 3,
+          "email": 1,
+          "national_id": 1,
+          "phone": 1
+        },
+        "notes": [
+          "日期、時間、店家沒有自動更動，請自己確認是否會透露個人資訊"
+        ]
+      }
+    },
+    {
+      "name": "推播：轉出、末五碼、元",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "",
+        "body": "您的帳戶末五碼 98765 於 11/19 15:57 轉出 新臺幣 1,999 元，可用餘額 54321",
+        "received": "2026-11-19T15:57:36+08:00"
+      },
+      "output": {
+        "sample": {
+          "name": "（請填寫：哪一家、什麼通知、有什麼特別的地方）",
+          "observed": "2026-11",
+          "message": {
+            "channel": "push",
+            "sender": "com.example.bank",
+            "title": "",
+            "body": "您的帳戶末五碼 01234 於 11/19 15:57 轉出 新臺幣 4,141 元，可用餘額 01234",
+            "received": "2026-11-19T15:57:36+08:00"
+          },
+          "expected": null
+        },
+        "replaced": {
+          "account": 2,
+          "amount": 1
+        },
+        "notes": [
+          "日期、時間、店家沒有自動更動，請自己確認是否會透露個人資訊"
+        ]
+      }
+    },
+    {
+      "name": "驗證碼、姓名",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "交易驗證",
+        "body": "王大明先生您好，您的驗證碼為 482913，戶名：陳小華",
+        "received": "2026-11-19T15:57:36+08:00"
+      },
+      "output": {
+        "sample": {
+          "name": "（請填寫：哪一家、什麼通知、有什麼特別的地方）",
+          "observed": "2026-11",
+          "message": {
+            "channel": "push",
+            "sender": "com.example.bank",
+            "title": "交易驗證",
+            "body": "○○○先生您好，您的驗證碼為 000000，戶名：○○○",
+            "received": "2026-11-19T15:57:36+08:00"
+          },
+          "expected": null
+        },
+        "replaced": {
+          "name": 2,
+          "otp": 1
+        },
+        "notes": [
+          "日期、時間、店家沒有自動更動，請自己確認是否會透露個人資訊"
+        ]
+      }
+    },
+    {
+      "name": "國外交易：原始金額、日圓",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "國外交易",
+        "body": "國外交易約新臺幣 1,285 元，原始金額 USD 39.90，可用餘額 0",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "output": {
+        "sample": {
+          "name": "（請填寫：哪一家、什麼通知、有什麼特別的地方）",
+          "observed": "2026-11",
+          "message": {
+            "channel": "push",
+            "sender": "com.example.bank",
+            "title": "國外交易",
+            "body": "國外交易約新臺幣 4,141 元，原始金額 USD 69.26，可用餘額 0",
+            "received": "2026-11-04T08:10:00+08:00"
+          },
+          "expected": {
+            "rule": "example_bank_foreign",
+            "type": "expense",
+            "amount": "4141",
+            "currency": "TWD",
+            "merchant": "",
+            "card4": null,
+            "time": "2026-11-04T08:10:00+08:00",
+            "instrument": "debit_card",
+            "balance": "0",
+            "original_amount": "69.26",
+            "original_currency": "USD",
+            "category": "fee"
+          }
+        },
+        "replaced": {
+          "amount": 2
+        },
+        "notes": [
+          "日期、時間、店家沒有自動更動，請自己確認是否會透露個人資訊"
+        ]
+      }
+    },
+    {
+      "name": "沒有命中的通知 expected 是 null",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.unknown",
+        "title": "付款",
+        "body": "付款 $65",
+        "received": "2026-11-04T08:10:00+08:00"
+      },
+      "output": {
+        "sample": {
+          "name": "（請填寫：哪一家、什麼通知、有什麼特別的地方）",
+          "observed": "2026-11",
+          "message": {
+            "channel": "push",
+            "sender": "com.example.unknown",
+            "title": "付款",
+            "body": "付款 $41",
+            "received": "2026-11-04T08:10:00+08:00"
+          },
+          "expected": null
+        },
+        "replaced": {
+          "amount": 1
+        },
+        "notes": [
+          "日期、時間、店家沒有自動更動，請自己確認是否會透露個人資訊"
+        ]
+      }
+    }
+  ]
+}

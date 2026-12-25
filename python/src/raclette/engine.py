@@ -188,6 +188,16 @@ def load(path: str | Path) -> list[Rule]:
     return loads(p.read_text(encoding="utf-8"), source=str(p))
 
 
+BUNDLED = Path(__file__).with_name("raclette-rules.json")
+
+
+def bundled() -> list[Rule]:
+    """套件附的規則（發布時打包進去，和套件同一個版本）"""
+    if not BUNDLED.exists():
+        raise RuleError("這份安裝沒有附規則（從原始碼安裝時請用 load() 載入 rules/ 目錄）")
+    return load(BUNDLED)
+
+
 def rule_files(root: Path) -> list[Path]:
     return sorted(root.rglob("rules.json"), key=lambda f: f.relative_to(root).as_posix())
 

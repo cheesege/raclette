@@ -9,6 +9,7 @@ from raclette.engine import (
     Provider,
     Rule,
     RuleError,
+    bundled,
     dedup_key,
     explain,
     gmail_query,
@@ -20,6 +21,7 @@ from raclette.engine import (
     same_transaction,
 )
 from raclette.html import html_to_text
+from raclette.redact import redact, to_sample
 
 __version__ = "0.1.0"
 
@@ -32,6 +34,7 @@ __all__ = [
     "Provider",
     "Rule",
     "RuleError",
+    "bundled",
     "dedup_key",
     "explain",
     "gmail_query",
@@ -41,5 +44,7 @@ __all__ = [
     "parse",
     "push_packages",
     "recognize",
+    "redact",
     "same_transaction",
+    "to_sample",
 ]

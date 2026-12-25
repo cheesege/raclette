@@ -2,9 +2,13 @@
 /**
  * raclette dump <根目錄>...：把樣本的 explain 輸出成 JSON（跨語言比對用）
  * raclette check <根目錄>...：跑樣本並和 expected 比對
+ * raclette redact --rules <規則> [--html] < 通知.json：遮罩一則真實通知，輸出可以貼到 PR 的樣本
  */
+import { readFileSync } from "node:fs";
 import { explain, parse, type Parsed } from "./engine.js";
+import { htmlToText } from "./html.js";
 import { epochMsFromIso, load, loadSamples } from "./node.js";
+import { toSample } from "./redact.js";
 
 const REQUIRED = ["rule", "type", "amount", "currency", "merchant", "card4", "time"];
 const OPTIONAL = ["time_source", "time_precision", "instrument", "reversal", "balance", "original_amount", "original_currency", "category"];
@@ -26,8 +30,20 @@ function mismatches(got: Parsed | null, want: Record<string, unknown> | null): s
 
 function main(argv: string[]): number {
   const [cmd, ...roots] = argv;
+  if (cmd === "redact") {
+    const i = roots.indexOf("--rules");
+    if (i === -1 || !roots[i + 1]) {
+      console.error("用法：raclette redact --rules <規則目錄或打包檔> [--html] < 通知.json");
+      return 2;
+    }
+    const m = JSON.parse(readFileSync(0, "utf8"));
+    const body = roots.includes("--html") ? htmlToText(m.body) : m.body;
+    const msg = { channel: m.channel, sender: m.sender, title: m.title, body, receivedMs: epochMsFromIso(m.received) };
+    process.stdout.write(JSON.stringify(toSample(load(roots[i + 1]), msg), null, 2) + "\n");
+    return 0;
+  }
   if ((cmd !== "dump" && cmd !== "check") || roots.length === 0) {
-    console.error("用法：raclette dump|check <根目錄>...");
+    console.error("用法：raclette dump|check <根目錄>...｜raclette redact --rules <規則> [--html]");
     return 2;
   }
   if (cmd === "dump") {

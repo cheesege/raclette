@@ -2,3 +2,4 @@
 export * from "./engine.js";
 export { decodeEntities, htmlToText } from "./html.js";
 export const VERSION = "0.1.0";
+export { cycleDigits, fakeTail, randomDigits, redact, toSample, type Digits, type Redacted, type SampleDraft } from "./redact.js";
