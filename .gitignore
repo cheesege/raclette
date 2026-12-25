@@ -25,3 +25,6 @@ js/dist/
 python/src/raclette/raclette-rules.json
 _site/
 .claude/
+android/build/
+android/.gradle/
+android/local.properties

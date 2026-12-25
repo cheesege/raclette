@@ -168,6 +168,13 @@ public object Raclette {
         return rules
     }
 
+    /** 函式庫附的規則（建置時打包進 jar，和函式庫同一個版本） */
+    public fun bundled(): List<Rule> {
+        val stream = Raclette::class.java.getResourceAsStream("raclette-rules.json")
+            ?: throw RuleException("這個建置沒有附規則，請用 loads() 載入 raclette-rules.json")
+        return loads(stream.bufferedReader().use { it.readText() }, "raclette-rules.json")
+    }
+
     public fun ruleFiles(root: File): List<File> =
         root.walk().filter { it.isFile && it.name == "rules.json" }
             .sortedBy { it.relativeTo(root).invariantSeparatorsPath }

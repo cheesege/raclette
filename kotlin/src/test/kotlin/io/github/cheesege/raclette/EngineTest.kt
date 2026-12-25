@@ -117,6 +117,9 @@ class EngineTest {
         assertEquals("1200", hit["result"]!!.jsonObject["amount"]!!.jsonPrimitive.content)
     }
 
+    @Test fun bundledRulesMatchRepo() =
+        assertEquals(Raclette.load(java.io.File(Samples.repo, "rules")).map { it.id }, Raclette.bundled().map { it.id })
+
     @Test fun pushPackages() = assertEquals(listOf("^com\\.x$"), Raclette.pushPackages(Raclette.loads(doc(rule()))))
 
     private fun parsed(

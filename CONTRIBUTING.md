@@ -16,14 +16,26 @@ Raclette 整個 repo（程式碼、規則、樣本、文件）都以 [Apache Lic
 
 - 樣本是你自己收到的通知改寫而成的。銀行通知的固定文案本身屬於事實性的格式描述，但請只貢獻你自己收到、而且已經[去識別化](docs/SAMPLES.md)的內容。
 
+Raclette 只收**台灣**的銀行與支付 App。
+
+## 最簡單的貢獻：回報一則通知
+
+1. 打開[線上測試頁](https://cheesege.github.io/raclette/)（全部在瀏覽器裡執行，不會送出資料），貼上通知內容。
+2. 按「做成樣本（遮罩）」：卡號帳號、金額、Email、手機、身分證、驗證碼、姓名會自動換掉。
+3. **自己再看一次**日期、時間、店家有沒有透露個人資訊（見[去識別化指南](docs/SAMPLES.md)）。
+4. 貼到「新增銀行／App」的 Issue。
+
+也可以用指令：`python -m raclette redact --rules rules < 通知.json`（通知信的 HTML 加 `--html`）。
+
 ## 新增一家銀行或 App
 
-1. 建立目錄 `rules/<國家>/<提供者 id>/`，例如 `rules/tw/cathaybk/`。提供者 id 用小寫英數字和底線，盡量用大家熟悉的英文簡稱。
-2. 寫 `rules.json`：可以從 `rules/tw/obank/rules.json` 複製一份來改。規則 id 要以提供者 id 加 `_` 開頭。格式見 [docs/SPEC.md](docs/SPEC.md)。
+1. 建立目錄 `rules/<提供者 id>/`，例如 `rules/cathaybk/`。提供者 id 用小寫英數字和底線，盡量用大家熟悉的英文簡稱。
+2. 寫 `rules.json`：可以從 `rules/obank/rules.json` 複製一份來改。規則 id 要以提供者 id 加 `_` 開頭；記得寫 `instrument`（信用卡、簽帳金融卡、帳戶、電子錢包）。格式見 [docs/SPEC.md](docs/SPEC.md)。
 3. 寫 `samples.json`：
-   - 每條規則**至少一個**會命中的樣本；
+   - 每條規則**至少一個**會命中的樣本，並寫上 `observed`（你是哪一年哪一月看到這個格式的）；
    - 建議至少一個**不該命中**的反例（`"expected": null`），例如 OTP、對帳單、行銷推播；
    - 同一則通知如果有不同版本（純文字版、HTML 表格版、有店家沒店家），各放一個；
+   - 通知信請用 `html_to_text()` 轉成文字再放進樣本（線上測試頁勾「內文是 HTML」）；
    - **一定要先[去識別化](docs/SAMPLES.md)**。
 4. 本機檢查（需要 [uv](https://docs.astral.sh/uv/)）：
 
@@ -34,13 +46,17 @@ Raclette 整個 repo（程式碼、規則、樣本、文件）都以 [Apache Lic
    uv run --project python pytest python/tests tools/tests
    ```
 
-   有 JDK 17 以上的話也跑一下 Kotlin：
+   有 JDK 17 以上、Node.js 18 以上的話也跑一下 Kotlin 和 JavaScript：
 
    ```bash
    cd kotlin && ./gradlew test
    ```
 
-   沒有也沒關係，CI 會跑。
+   ```bash
+   cd js && npm ci && npm test
+   ```
+
+   沒有也沒關係，CI 會跑（包含在 Android 模擬器上跑全部樣本）。
 
 5. 送出 PR，照著 PR 範本勾選。
 
@@ -49,6 +65,7 @@ Raclette 整個 repo（程式碼、規則、樣本、文件）都以 [Apache Lic
 ## 修改既有規則
 
 - 原本的樣本必須繼續通過。銀行改版通知格式時，**新增**新格式的樣本，不要刪舊的（舊格式的通知可能還會收到，也可能改回來）。
+- 確認規則還有效時，可以新增一個新的樣本（`observed` 寫最近的年月）；一條規則最新的樣本超過 18 個月，驗證器會提醒。
 - 規則是依序比對的，改動前後請確認沒有搶走別條規則的通知（所有樣本都是拿全部規則跑的，CI 會抓到）。
 
 ## 寫 regex 的建議
@@ -60,7 +77,7 @@ Raclette 整個 repo（程式碼、規則、樣本、文件）都以 [Apache Lic
 
 ## 修改引擎
 
-Python 和 Kotlin 兩個實作要一起改，行為必須完全一樣，並更新 [SPEC.md](docs/SPEC.md)。影響解析結果的修改請在 `conformance/` 加樣本。
+Python、Kotlin、JavaScript 三個實作要一起改，行為必須完全一樣，並更新 [SPEC.md](docs/SPEC.md)。影響結果的修改請在 `conformance/` 加案例。CI 會比對三邊對每個樣本的完整 explain 輸出。
 
 ## 在容器裡跑 Gradle
 
