@@ -95,8 +95,8 @@ raclette/
 
 **用固定版本的套件與規則，不用 submodule**（submodule 會把樣本、工具都拉進來，App 和伺服器還是得各自複製規則檔）。
 
-- `parmesan-server`：相依 `raclette`（PyPI 或 git tag），規則用 `raclette.bundled()`；`notify_rules.py` 改成轉接層：把 Raclette 的結果轉成 Parmesan 的 `Parsed`（`category` 的 `rebate` → `income/rebate`、`gmail_query()` 照用）。
-- `parmesan-app`：JitPack 的 Kotlin 函式庫，規則用 `Raclette.bundled()`；`NotifyRules.kt` 改成轉接層，NotificationListener 用 `pushPackages()` 先過濾。
+- Parmesan 的 `server/`：相依 PyPI 的 `raclette`，規則用 `raclette.bundled()`；`notify_rules.py` 改成轉接層：把 Raclette 的結果轉成 Parmesan 的 `Parsed`（`category` 的 `rebate` → `income/rebate`、`gmail_query()` 照用）。
+- Parmesan 的 `app/`：JitPack 的 Kotlin 函式庫，規則用 `Raclette.bundled()`；`NotifyRules.kt` 改成轉接層，NotificationListener 用 `pushPackages()` 先過濾。
 - 兩邊原本的規則測試改成只測轉接層；兩邊固定同一個 Raclette 版本。
 - 使用者自訂規則（如果之後要做）用同一個格式，排在 Raclette 規則前面。
 - **「收集通知樣本」加「匯出給 Raclette」**：用 `to_sample()` 遮罩並預填 expected，讓使用者看過、改過再分享到 Issue／PR。
@@ -111,11 +111,11 @@ raclette/
 - [x] Python、Kotlin、JavaScript 參考實作；三方比對
 - [x] 新欄位、HTML 轉文字、explain、recognize、去重、遮罩工具
 - [x] 線上測試頁、Android 模擬器測試、整合文件
-- [x] CI、release（附打包檔與 JS）、PyPI 發布流程（需在 PyPI 設定 Trusted Publisher）
+- [x] CI、release（附打包檔與 JS）、PyPI（`pip install raclette`）、JitPack
 
 **接下來**
 
-- [ ] Parmesan 改成引用 Raclette；「匯出給 Raclette」
+- [x] Parmesan 改成引用 Raclette；「匯出給 Raclette」（cheesege/parmesan#1）
 - [ ] 補常見的台灣銀行與支付：國泰世華、中信、玉山、台北富邦、永豐、街口、全支付、悠遊付、iPASS MONEY（需要樣本）
 - [ ] 一則通知多筆交易的表示方式（可能需要 schema_version 2）
 - [ ] npm、Maven Central（有需要再說）
