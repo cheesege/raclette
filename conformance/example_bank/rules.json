@@ -185,6 +185,37 @@
       "instrument": "account",
       "currency": "TWD",
       "merchant": "帳戶轉出"
+    },
+    {
+      "id": "example_bank_push_ascii",
+      "name": "範例銀行 入帳推播（\\d \\w \\s \\b 是 ASCII 語意）",
+      "channel": "push",
+      "match": {
+        "package": "^com\\.example\\.bank$",
+        "title": "^入帳$"
+      },
+      "patterns": [
+        {
+          "regex": "末五碼\\s*\\d?(\\d{4})\\b",
+          "fields": [
+            "card4"
+          ]
+        },
+        {
+          "regex": "入帳\\s([\\d,]+)元",
+          "fields": [
+            "amount"
+          ]
+        },
+        {
+          "regex": "來自(\\w+)",
+          "fields": [
+            "merchant"
+          ]
+        }
+      ],
+      "type": "income",
+      "instrument": "account"
     }
   ]
 }

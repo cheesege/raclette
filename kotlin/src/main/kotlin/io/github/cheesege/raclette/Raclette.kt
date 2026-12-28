@@ -153,7 +153,7 @@ public object Raclette {
             "        　"
 
     private const val FLAGS = Pattern.UNIX_LINES
-    private val DATE = Pattern.compile("""(\d{2,4})[/\-.年](\d{1,2})[/\-.月](\d{1,2})日?(?:\s*(\d{1,2}):(\d{2})(?::(\d{2}))?)?""", FLAGS)
+    private val DATE = Pattern.compile(asciiRegex("""(\d{2,4})[/\-.年](\d{1,2})[/\-.月](\d{1,2})日?(?:\s*(\d{1,2}):(\d{2})(?::(\d{2}))?)?"""), FLAGS)
     private val ISO_CURRENCY = Pattern.compile("[A-Z]{3}")
     private val NUMBER = Pattern.compile("""([0-9]+)(\.[0-9]+)?""")
     private val ISO_TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxxx")
@@ -265,8 +265,57 @@ public object Raclette {
         )
     }
 
+    private const val ASCII_SPACE = "\\t\\n\\x0B\\f\\r "
+    private const val ASCII_WORD = "A-Za-z0-9_"
+
+    /**
+     * 把 `\d \w \s \b`（和大寫版本）換成明確的 ASCII 寫法。
+     * Android 的 regex（ICU）把這些當成 Unicode：`\b` 會把中文字當成字元、`\s` 會吃全形空白；
+     * JDK 18 以前的 `\b` 也一樣。
+     */
+    internal fun asciiRegex(source: String): String {
+        val out = StringBuilder()
+        var inClass = false
+        var i = 0
+        while (i < source.length) {
+            val c = source[i]
+            if (c == '\\' && i + 1 < source.length) {
+                val next = source[i + 1]
+                i += 2
+                val set = when (next.lowercaseChar()) {
+                    'd' -> "0-9"
+                    'w' -> ASCII_WORD
+                    's' -> ASCII_SPACE
+                    else -> null
+                }
+                when {
+                    set != null && next.isUpperCase() -> out.append("[^").append(set).append(']')
+                    set != null -> out.append(if (inClass) set else "[$set]")
+                    !inClass && next == 'b' -> out.append("(?:(?<=[$ASCII_WORD])(?![$ASCII_WORD])|(?<![$ASCII_WORD])(?=[$ASCII_WORD]))")
+                    !inClass && next == 'B' -> out.append("(?:(?<=[$ASCII_WORD])(?=[$ASCII_WORD])|(?<![$ASCII_WORD])(?![$ASCII_WORD]))")
+                    else -> out.append(c).append(next)
+                }
+                continue
+            }
+            if (inClass) {
+                if (c == ']') inClass = false
+            } else if (c == '[') {
+                inClass = true
+                out.append(c)
+                i++
+                if (i < source.length && source[i] == '^') out.append(source[i++])
+                // 開頭的 ] 是字元，不是結尾（validate.py 不允許，這裡只是不要解析錯）
+                if (i < source.length && source[i] == ']') out.append(source[i++])
+                continue
+            }
+            out.append(c)
+            i++
+        }
+        return out.toString()
+    }
+
     private fun compile(pattern: String, flags: Int, where: String): Pattern = try {
-        Pattern.compile(pattern, flags or FLAGS)
+        Pattern.compile(asciiRegex(pattern), flags or FLAGS)
     } catch (e: IllegalArgumentException) {
         throw RuleException("$where：regex 有誤（${e.message}）：$pattern", e)
     }

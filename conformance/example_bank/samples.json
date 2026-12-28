@@ -507,6 +507,37 @@
         "time": "2026-11-10T08:00:00+08:00",
         "time_source": "received"
       }
+    },
+    {
+      "name": "\\b：數字後面接中文字也算邊界；\\w 不含中文字",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "入帳",
+        "received": "2026-11-10T08:00:00+08:00",
+        "body": "末五碼01234於入帳 300元，來自ABC商店"
+      },
+      "expected": {
+        "rule": "example_bank_push_ascii",
+        "type": "income",
+        "amount": "300",
+        "currency": "TWD",
+        "merchant": "ABC",
+        "card4": "1234",
+        "time": "2026-11-10T08:00:00+08:00",
+        "instrument": "account"
+      }
+    },
+    {
+      "name": "\\s 不含全形空白",
+      "message": {
+        "channel": "push",
+        "sender": "com.example.bank",
+        "title": "入帳",
+        "received": "2026-11-10T08:00:00+08:00",
+        "body": "末五碼01234於入帳　300元"
+      },
+      "expected": null
     }
   ]
 }

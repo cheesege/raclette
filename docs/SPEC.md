@@ -140,7 +140,7 @@
 - `match.from`、`match.package` 不分大小寫（只保證 ASCII 字母）；其他 regex 分大小寫。
 - 一律用「搜尋」（第一個命中），不是整串比對；要錨定請自己寫 `^`、`$`。
 
-各語言的做法：Python 用 `re.ASCII`；Java 用 `Pattern.UNIX_LINES`，寄件者只加 `CASE_INSENSITIVE`（不加 `UNICODE_CASE`）；JavaScript 載入時把 `\s` 換成 `[\t\n\v\f\r ]`、`.` 換成 `[^\n]`、`$` 換成 `(?=\n?(?![\s\S]))`，不用 `u` 旗標。
+各語言的做法：Python 用 `re.ASCII`；Java 用 `Pattern.UNIX_LINES`，寄件者只加 `CASE_INSENSITIVE`（不加 `UNICODE_CASE`），載入時把 `\d \w \s \b` 換成明確的 ASCII 寫法（Android 的 ICU regex 是 Unicode 語意）；JavaScript 載入時把 `\s` 換成 `[\t\n\v\f\r ]`、`.` 換成 `[^\n]`、`$` 換成 `(?=\n?(?![\s\S]))`，不用 `u` 旗標。
 
 **可以用**：字面字元、`.`、字元類別 `[…]`、`[^…]`、`\d \D \w \W \s \S \b \B \n \r \t \f`、`\uXXXX`、`\xXX`、跳脫的符號（`\$`、`\.`…）、群組 `( )`、`(?: )`、前後查看 `(?= ) (?! ) (?<= ) (?<! )`、量詞 `* + ? {n} {n,} {n,m}` 和它們的懶惰版本、`|`、`^`、`$`。
 

@@ -28,6 +28,16 @@ class EngineTest {
         assert(message in e.message!!) { e.message!! }
     }
 
+    /** Android 的 ICU regex 把 \d \w \s \b 當成 Unicode，所以載入時換成 ASCII 寫法 */
+    @Test fun regexClassesBecomeAscii() {
+        val w = "[A-Za-z0-9_]"
+        assertEquals("[0-9][^0-9]", Raclette.asciiRegex("""\d\D"""))
+        assertEquals("[,0-9A-Za-z0-9_]", Raclette.asciiRegex("""[,\d\w]"""))
+        assertEquals("[\\t\\n\\x0B\\f\\r ]", Raclette.asciiRegex("""\s"""))
+        assertEquals("(?:(?<=$w)(?!$w)|(?<!$w)(?=$w))", Raclette.asciiRegex("""\b"""))
+        assertEquals("""[\]]\.\\d[^]x]""", Raclette.asciiRegex("""[\]]\.\\d[^]x]"""))
+    }
+
     @Test fun groupCountMustMatchFields() =
         rejects(doc(rule(patterns = """[{"regex":"(\\d+)","fields":["amount","card4"]}]""")), "群組數")
 
