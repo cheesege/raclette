@@ -15,7 +15,7 @@
 
 [線上測試](https://cheesege.github.io/raclette/) · [規格](docs/SPEC.md) · [整合範例](docs/INTEGRATION.md) · [English](#english)
 
-> 早期版本（0.x），目前支援 4 家，格式可能調整。
+> 早期版本（0.x），目前支援 5 家，格式可能調整。
 
 ## 支援
 
@@ -25,6 +25,7 @@
 | [台新銀行](rules/taishin/) | 刷卡、轉出 | Account Link 扣款 |
 | [LINE Pay](rules/linepay/) | 付款 | |
 | [LINE Bank](rules/linebank/) | 存入 | |
+| [中華郵政](rules/chunghwapost/) | 入帳 | |
 
 ## 安裝
 
@@ -76,4 +77,4 @@ Raclette 只負責「一則通知 → 一筆交易」，帳戶對應、分類、
 
 ## English
 
-Raclette parses push notifications and card-alert emails from Taiwanese banks and payment apps into structured transactions. Rules are JSON with de-identified samples as tests; reference implementations in Python, Kotlin and JavaScript produce identical output, checked in CI. Early stage (0.x), four providers. Try the [playground](https://cheesege.github.io/raclette/). Apache-2.0; contributions welcome, no CLA.
+Raclette parses push notifications and card-alert emails from Taiwanese banks and payment apps into structured transactions. Rules are JSON with de-identified samples as tests; reference implementations in Python, Kotlin and JavaScript produce identical output, checked in CI. Early stage (0.x), five providers. Try the [playground](https://cheesege.github.io/raclette/). Apache-2.0; contributions welcome, no CLA.

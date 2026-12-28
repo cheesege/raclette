@@ -1,0 +1,44 @@
+{
+  "$schema": "../../schema/rules.schema.json",
+  "schema_version": 1,
+  "provider": {
+    "id": "chunghwapost",
+    "name": "中華郵政",
+    "name_en": "Chunghwa Post"
+  },
+  "rules": [
+    {
+      "id": "chunghwapost_push_deposit",
+      "name": "中華郵政 帳戶入帳（推播）",
+      "channel": "push",
+      "match": {
+        "package": "^tw\\.gov\\.post\\.mpost$",
+        "title": "帳戶入帳通知"
+      },
+      "patterns": [
+        {
+          "regex": "帳號末[四五]碼\\s*\\d?(\\d{4})\\b",
+          "fields": [
+            "card4"
+          ]
+        },
+        {
+          "regex": "於\\s*(\\d{2,4}/\\d{1,2}/\\d{1,2}\\s+\\d{1,2}:\\d{2}(?::\\d{2})?)",
+          "fields": [
+            "datetime"
+          ]
+        },
+        {
+          "regex": "入帳\\s*(?:(新臺幣|新台幣|TWD|NT\\$)\\s*)?([\\d,]+(?:\\.\\d+)?)\\s*元",
+          "fields": [
+            "currency",
+            "amount"
+          ]
+        }
+      ],
+      "type": "income",
+      "instrument": "account",
+      "merchant": "帳戶入帳"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "../../schema/samples.schema.json",
+  "schema_version": 1,
+  "samples": [
+    {
+      "name": "中華郵政推播：帳戶入帳（民國年、末五碼取後四碼）",
+      "observed": "2026-12",
+      "message": {
+        "channel": "push",
+        "sender": "tw.gov.post.mpost",
+        "title": "【帳戶入帳通知】",
+        "body": "您的存簿帳號末五碼01234於115/12/21 14:12:40入帳3,520元，詳細內容請至交易明細查詢。",
+        "received": "2026-12-21T14:47:48+08:00"
+      },
+      "expected": {
+        "rule": "chunghwapost_push_deposit",
+        "type": "income",
+        "amount": "3520",
+        "currency": "TWD",
+        "merchant": "帳戶入帳",
+        "card4": "1234",
+        "time": "2026-12-21T14:12:40+08:00",
+        "instrument": "account"
+      }
+    },
+    {
+      "name": "同一個 App 的其他通知不記",
+      "message": {
+        "channel": "push",
+        "sender": "tw.gov.post.mpost",
+        "title": "【登入通知】",
+        "body": "您於115/12/21 14:10:02登入行動郵局。",
+        "received": "2026-12-21T14:10:05+08:00"
+      },
+      "expected": null
+    }
+  ]
+}
