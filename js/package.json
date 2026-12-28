@@ -1,6 +1,6 @@
 {
   "name": "raclette",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Community rules that scrape transaction data from Taiwanese bank and payment app notifications",
   "license": "Apache-2.0",
   "author": "cheesege",

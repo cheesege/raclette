@@ -12,7 +12,7 @@
 
 ```kotlin
 // settings.gradle.kts: maven("https://jitpack.io")
-// implementation("com.github.cheesege:raclette:v0.1.2")
+// implementation("com.github.cheesege:raclette:v0.1.3")
 
 class TransactionListener : NotificationListenerService() {
     private val rules = Raclette.bundled()
